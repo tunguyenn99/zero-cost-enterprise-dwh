@@ -34,6 +34,8 @@ Nét liền là dữ liệu, nét đứt là Airflow điều phối, nét chấm
 | Docker Compose, uv | Vận hành | Chạy dịch vụ, khóa phiên bản Python |
 | GitHub Actions | CI/CD | Kiểm tra mỗi lần push, sau đó deploy metadata lên OpenMetadata từ `main` |
 
+Lí do chọn từng công cụ và so sánh với công cụ tương đương nằm trong [hồ sơ quyết định kiến trúc](docs/adr/README.md).
+
 ## Mô hình dữ liệu và báo cáo
 
 | Tầng | Mô hình | Trả lời câu hỏi |
@@ -108,7 +110,7 @@ Chờ connector khởi động trước khi kiểm thử. Test tạo một đơn
 | `make adminer` | Bật giao diện quản lý hai nguồn |
 | `make stop` | Dừng riêng lab, giữ volume |
 
-DAG products_hourly đọc MySQL qua JDBC mỗi giờ, upsert sản phẩm vào Bronze. DAG dbt_build chạy sau mỗi lần nạp thành công. Bật cold storage trước khi trigger archive_orders trong Airflow. DAG này ghi thay thế bảng lake.shop.orders bằng các đơn trên 90 ngày và đọc lại để kiểm tra số dòng. Bản thử giữ dữ liệu nóng, chưa dọn snapshot cũ. Nếu registry không còn cung cấp image MinIO, khai báo MINIO_IMAGE và MC_IMAGE trong `.env` bằng image tương thích mà bạn có quyền sử dụng.
+DAG products_hourly đọc MySQL qua JDBC mỗi giờ, upsert sản phẩm vào Bronze. DAG dbt_build chạy sau mỗi lần nạp thành công. Bật cold storage trước khi trigger archive_orders trong Airflow. DAG này ghi thay thế bảng lake.shop.orders bằng các đơn trên 90 ngày và đọc lại để kiểm tra số dòng. Bản thử giữ dữ liệu nóng, chưa dọn snapshot cũ. Tính tới 31/12/2026, Docker Hub không còn cung cấp image MinIO mặc định, nên máy mới phải khai báo MINIO_IMAGE và MC_IMAGE trong `.env` bằng image tương thích mà bạn có quyền sử dụng. Xem [ADR 09](docs/adr/09-object-storage/README.md).
 
 ## Kết nối
 
@@ -146,7 +148,7 @@ Mỗi thư mục có README riêng.
 | [openmetadata/](openmetadata/README.md) | Nạp metadata, dùng chung cho lab và CI |
 | [tests/](tests/README.md) | unit/ chạy độc lập, integration/ cần lab đang chạy |
 | [tools/](tools/README.md) | Tạo thông tin đăng nhập cho lab |
-| [docs/](docs/README.md) | Sơ đồ kiến trúc và ảnh giao diện |
+| [docs/](docs/README.md) | Sơ đồ kiến trúc, hồ sơ quyết định (ADR) và ảnh giao diện |
 
 ```sh
 make setup
