@@ -4,6 +4,8 @@
 
 **Trạng thái:** Đã chọn · **Công cụ:** PostgreSQL 16, MySQL 8.4, Faker
 
+![Đã chọn: PostgreSQL, MySQL, Faker. So sánh với: MariaDB, Oracle](../images/01-tools.vi.png)
+
 ## Kiến thức nền
 
 **Cơ sở dữ liệu nguồn** là nơi ứng dụng ghi dữ liệu hằng ngày. Khi bạn đặt một đơn trên web, ứng dụng thêm một dòng vào bảng `orders`. Dòng đó là điểm khởi đầu của mọi thứ trong project này.
@@ -19,6 +21,16 @@ Loại database này gọi là **OLTP** (xử lý giao dịch). Nó giỏi đọ
 | WAL (PostgreSQL), binlog (MySQL) | Nhật ký ghi lại mọi thay đổi. CDC đọc từ đây |
 
 **Thử ngay:** chạy `make sources` và `make adminer`, mở http://localhost:18081, vào bảng `orders` rồi tải lại trang vài lần. Đơn mới xuất hiện vì Faker đang đóng vai khách mua hàng.
+
+### Trong lab
+
+![Bảng orders trong PostgreSQL, mở bằng Adminer](../../screenshots/postgresql.png)
+
+*Bảng orders trong PostgreSQL, mở bằng Adminer.*
+
+![Bảng products trong MySQL, mở bằng Adminer](../../screenshots/mysql.png)
+
+*Bảng products trong MySQL, mở bằng Adminer.*
 
 ## Bối cảnh
 

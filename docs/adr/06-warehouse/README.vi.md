@@ -4,6 +4,8 @@
 
 **Trạng thái:** Đã chọn · **Công cụ:** Apache Doris 4.1
 
+![Đã chọn: Doris. So sánh với: ClickHouse, StarRocks, DuckDB, PostgreSQL, BigQuery, Snowflake](../images/06-tools.vi.png)
+
 ## Kiến thức nền
 
 **Kho dữ liệu (data warehouse)** là database dành riêng cho phân tích, gom dữ liệu từ nhiều nguồn về một chỗ. Ở đây, đơn hàng từ PostgreSQL và sản phẩm từ MySQL gặp nhau, nên mới trả lời được "ngành hàng nào bán chạy nhất?".
@@ -17,6 +19,8 @@
 
 **Lưu theo cột** là lí do kho phân tích nhanh. Muốn cộng doanh thu, máy chỉ đọc cột `amount` và bỏ qua các cột khác. Giá trị cùng cột cũng giống nhau hơn nên nén được nhỏ hơn.
 
+![Để cộng một cột, lưu theo dòng đọc 12 ô, lưu theo cột chỉ đọc 3 ô](../images/06-row-column.vi.svg)
+
 Lab chia kho thành ba tầng, gọi là **kiến trúc medallion**:
 
 | Tầng | Giống như | Ví dụ |
@@ -24,6 +28,8 @@ Lab chia kho thành ba tầng, gọi là **kiến trúc medallion**:
 | **Bronze** | Nguyên liệu vừa nhập về | Đơn hàng y như ở nguồn |
 | **Silver** | Nguyên liệu đã rửa, đã cắt | Trạng thái viết thống nhất, ghép thêm tên sản phẩm và thành phố |
 | **Gold** | Món đã nấu xong | Doanh thu theo ngày, nhóm khách hàng |
+
+![Bronze giữ dòng thô, Silver làm sạch và ghép, Gold tổng hợp. Giá trị minh họa](../images/06-medallion.vi.svg)
 
 Giữ Bronze thô giúp làm lại Silver và Gold khi phát hiện công thức sai, không phải lấy lại từ nguồn.
 
@@ -34,6 +40,12 @@ Giữ Bronze thô giúp làm lại Silver và Gold khi phát hiện công thức
 | FE / BE | Hai phần của Doris: FE nhận câu SQL và lập kế hoạch, BE lưu và tính toán |
 
 **Thử ngay:** sau `make demo`, chạy `make check` để so doanh thu Gold với Bronze. Nếu hai số bằng nhau, các bước biến đổi không làm rơi đồng nào.
+
+### Trong lab
+
+![Truy vấn trên gold.daily_sales ở trang web của Doris](../../screenshots/doris.png)
+
+*Truy vấn trên gold.daily_sales ở trang web của Doris.*
 
 ## Bối cảnh
 

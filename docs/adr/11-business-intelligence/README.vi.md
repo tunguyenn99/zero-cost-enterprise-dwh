@@ -4,6 +4,8 @@
 
 **Trạng thái:** Đã chọn · **Công cụ:** Apache Superset 4.1, Power BI Desktop
 
+![Đã chọn: Superset, Power BI. So sánh với: Metabase, Lightdash, Redash, Tableau](../images/11-tools.vi.png)
+
 ## Kiến thức nền
 
 **BI (Business Intelligence)** là biến dữ liệu thành biểu đồ và báo cáo để ra quyết định. Đây là đoạn cuối của đường ống, nơi người dùng thật sự nhìn thấy kết quả.
@@ -28,6 +30,16 @@ Công cụ BI không giữ dữ liệu của báo cáo. Khi bạn mở dashboard
 | Semantic layer | Nơi định nghĩa chỉ số một lần cho mọi công cụ dùng chung |
 
 **Thử ngay:** chạy `make bi` và `make dashboard`, mở http://localhost:18088, lọc một thành phố ở tab Tổng quan và xem con số nào thay đổi.
+
+### Trong lab
+
+![Tab Tổng quan của dashboard Superset](../../screenshots/superset-overview.png)
+
+*Tab Tổng quan của dashboard Superset.*
+
+![Tab Khách hàng: các nhóm RFM và bản đồ nhiệt cohort](../../screenshots/superset-customers.png)
+
+*Tab Khách hàng: các nhóm RFM và bản đồ nhiệt cohort.*
 
 ## Bối cảnh
 

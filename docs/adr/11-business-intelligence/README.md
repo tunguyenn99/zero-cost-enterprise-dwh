@@ -4,6 +4,8 @@
 
 **Status:** Accepted · **Tools:** Apache Superset 4.1, Power BI Desktop
 
+![Chosen: Superset, Power BI. Compared with: Metabase, Lightdash, Redash, Tableau](../images/11-tools.en.png)
+
 ## The basics
 
 **BI (business intelligence)** turns data into charts and reports that help people decide. It is the end of the pipeline, where users finally see the result.
@@ -28,6 +30,16 @@ The BI tool does not own the report data. When you open a dashboard, Superset se
 | Semantic layer | One place to define metrics for every tool |
 
 **Try it:** run `make bi` and `make dashboard`, open http://localhost:18088, filter by one city on the first tab ("Tổng quan", overview) and see which numbers change.
+
+### In the lab
+
+![The overview tab of the Superset dashboard](../../screenshots/superset-overview.png)
+
+*The overview tab of the Superset dashboard.*
+
+![The customers tab: RFM groups and the cohort heatmap](../../screenshots/superset-customers.png)
+
+*The customers tab: RFM groups and the cohort heatmap.*
 
 ## Context
 

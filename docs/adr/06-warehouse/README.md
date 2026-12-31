@@ -4,6 +4,8 @@
 
 **Status:** Accepted · **Tools:** Apache Doris 4.1
 
+![Chosen: Doris. Compared with: ClickHouse, StarRocks, DuckDB, PostgreSQL, BigQuery, Snowflake](../images/06-tools.en.png)
+
 ## The basics
 
 A **data warehouse** is a database made for analysis that brings data from several sources together. Here, orders from PostgreSQL meet products from MySQL. Only then can you answer "which category sells best?".
@@ -17,6 +19,8 @@ A **data warehouse** is a database made for analysis that brings data from sever
 
 **Column storage** is why analytical databases are fast. To add up revenue, the machine reads only the `amount` column and skips the rest. Values in one column also resemble each other, so they compress better.
 
+![To add up one column, row storage reads 12 cells and column storage reads 3](../images/06-row-column.en.svg)
+
 The lab divides the warehouse into three layers, known as the **medallion architecture**:
 
 | Layer | Like | Example |
@@ -24,6 +28,8 @@ The lab divides the warehouse into three layers, known as the **medallion archit
 | **Bronze** | Ingredients as delivered | Orders exactly as in the source |
 | **Silver** | Washed and cut | Statuses written one way, with product and city names joined in |
 | **Gold** | The finished dish | Daily revenue, customer groups |
+
+![Bronze keeps raw rows, Silver cleans and joins them, Gold summarises them. Sample values](../images/06-medallion.en.svg)
 
 Keeping raw Bronze means Silver and Gold can be rebuilt when a formula turns out to be wrong, without going back to the source.
 
@@ -34,6 +40,12 @@ Keeping raw Bronze means Silver and Gold can be rebuilt when a formula turns out
 | FE / BE | The two parts of Doris: FE receives SQL and plans, BE stores and computes |
 
 **Try it:** after `make demo`, run `make check` to compare Gold revenue with Bronze. If the two match, no money was lost along the way.
+
+### In the lab
+
+![A query on gold.daily_sales in the Doris web page](../../screenshots/doris.png)
+
+*A query on gold.daily_sales in the Doris web page.*
 
 ## Context
 

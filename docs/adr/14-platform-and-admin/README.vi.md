@@ -4,21 +4,23 @@
 
 **Trạng thái:** Đã chọn, cần thay Kafka UI · **Công cụ:** Docker Compose, uv, GitHub Actions, Adminer, Kafka UI
 
+![Đã chọn: Compose, uv, Actions, Adminer, Kafka UI. So sánh với: Kubernetes, Podman, Poetry, GitLab CI, Jenkins, CloudBeaver, Kafbat UI](../images/14-tools.vi.png)
+
 ## Kiến thức nền
 
 Hồ sơ này gồm những thứ giúp project chạy được và giữ được chất lượng, dù không trực tiếp xử lý dữ liệu.
 
 **Container** đóng gói một phần mềm cùng mọi thứ nó cần, như một hộp cơm đủ món: mang đi đâu cũng ăn được. Nhờ vậy bạn không phải tự cài PostgreSQL, Kafka hay Doris. **Docker Compose** mô tả nhiều container trong một file và bật chúng cùng nhau.
 
+<img src="../images/photo-container-ship.jpg" width="480" alt="Thùng nào cũng cùng kích thước nên tàu và cần cẩu nào cũng chở được, bất kể bên trong là gì. Container phần mềm mượn ý tưởng này.">
+
+*Thùng nào cũng cùng kích thước nên tàu và cần cẩu nào cũng chở được, bất kể bên trong là gì. Container phần mềm mượn ý tưởng này. Ảnh: [NOAA's National Ocean Service](https://www.flickr.com/photos/40322276@N04/5369581593), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), đã thu nhỏ.*
+
 **Khóa thư viện:** nếu project chỉ ghi "cần pandas", máy bạn có thể cài bản khác máy tôi và lỗi chỉ xảy ra ở một nơi. File khóa (`uv.lock`) ghi đúng từng phiên bản để mọi máy giống nhau.
 
 **CI/CD** là kiểm tra và phát hành tự động:
 
-```
-bạn push mã -> CI: kiểm tra định dạng, chạy test, kiểm tra cấu hình
-                 |-- lỗi -> dừng, báo đỏ
-                 `-- đạt, và là nhánh main -> CD: deploy metadata lên OpenMetadata
-```
+![Mỗi lần push sẽ chạy kiểm tra. Đạt trên main thì deploy metadata, lỗi thì dừng](../images/14-ci-cd.vi.svg)
 
 | Thuật ngữ | Nghĩa dễ hiểu |
 |---|---|

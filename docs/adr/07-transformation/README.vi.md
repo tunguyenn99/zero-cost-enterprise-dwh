@@ -4,6 +4,8 @@
 
 **Trạng thái:** Đã chọn · **Công cụ:** dbt Core 1.12, dbt-doris 1.0
 
+![Đã chọn: dbt. So sánh với: SQLMesh, Dataform, Spark](../images/07-tools.vi.png)
+
 ## Kiến thức nền
 
 **Biến đổi dữ liệu** là biến dữ liệu thô thành dữ liệu dùng được: sửa cách viết, ghép bảng, tính chỉ số. **dbt** cho phép làm việc đó bằng các file SQL. Bạn chỉ viết câu `SELECT` mô tả kết quả mong muốn, dbt lo tạo bảng hoặc view và chạy đúng thứ tự.
@@ -31,6 +33,16 @@ left join {{ ref('products') }} p on o.product_id = p.product_id
 | Data mart | Bảng làm sẵn cho một nhu cầu, như các bảng Gold |
 
 **Thử ngay:** mở [order_details.sql](../../../dbt/models/silver/order_details.sql), rồi chạy `make models` và đọc danh sách mô hình, kiểm thử theo thứ tự dbt đã chạy.
+
+### Trong lab
+
+![Lineage do dbt Docs vẽ: mỗi ref() thành một mũi tên](../../screenshots/dbt.png)
+
+*Lineage do dbt Docs vẽ: mỗi ref() thành một mũi tên.*
+
+![Trang tài liệu của mô hình customer_segments](../../screenshots/dbt-lineage.png)
+
+*Trang tài liệu của mô hình customer_segments.*
 
 ## Bối cảnh
 

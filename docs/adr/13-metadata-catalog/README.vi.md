@@ -4,6 +4,8 @@
 
 **Trạng thái:** Đã chọn · **Công cụ:** OpenMetadata 2.1
 
+![Đã chọn: OpenMetadata. So sánh với: DataHub, dbt Docs](../images/13-tools.vi.png)
+
 ## Kiến thức nền
 
 **Metadata** là dữ liệu mô tả dữ liệu. Với một cuốn sách, nội dung là dữ liệu, còn tên sách, tác giả, năm xuất bản là metadata. Với bảng `customer_segments`, metadata gồm tên cột, kiểu dữ liệu, ý nghĩa của từng cột và bảng được tạo từ đâu.
@@ -16,9 +18,7 @@
 
 Câu cuối được trả lời bằng **lineage** (dòng chảy dữ liệu):
 
-```
-bronze.orders -> silver.order_details -> gold.sales_by_day -> gold.monthly_category
-```
+![Đọc lineage xuôi để biết ảnh hưởng, đọc ngược để tìm nguyên nhân](../images/13-lineage.vi.svg)
 
 Đi từ trái sang phải để biết sửa một bảng sẽ ảnh hưởng tới đâu. Đi từ phải sang trái để tìm nguyên nhân khi một con số sai.
 
@@ -31,6 +31,12 @@ bronze.orders -> silver.order_details -> gold.sales_by_day -> gold.monthly_categ
 | Token | Chuỗi bí mật để chương trình (ở đây là CI) đăng nhập |
 
 **Thử ngay:** xem [ảnh lineage](../../screenshots/openmetadata.png), rồi thử chỉ ra `silver.order_details` được ghép từ những bảng nào. Nếu máy đủ bộ nhớ, chạy `make metadata` để tự khám phá.
+
+### Trong lab
+
+![Lineage của silver.order_details trong OpenMetadata](../../screenshots/openmetadata.png)
+
+*Lineage của silver.order_details trong OpenMetadata.*
 
 ## Bối cảnh
 

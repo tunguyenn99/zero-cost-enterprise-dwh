@@ -4,6 +4,8 @@
 
 **Status:** Accepted, two paths kept on purpose · **Tools:** Flink CDC, Debezium
 
+![Chosen: Flink CDC, Debezium. Compared with: Airbyte](../images/02-tools.en.png)
+
 ## The basics
 
 **Ingestion** means bringing data from source systems into the analytical warehouse. Think of moving goods from many shops to one central depot. There are two ways to move them:
@@ -13,17 +15,15 @@
 | **Batch** | One large trip at fixed times | Data changes slowly and an hour's delay is fine | Products, once an hour |
 | **Streaming** | Each new item leaves at once | Numbers are needed almost immediately | Orders |
 
+![Batch collects changes and moves them on a schedule, streaming moves each one at once](../images/02-batch-streaming.en.svg)
+
 **CDC (change data capture)** is a way of streaming that takes only *what has just changed* instead of copying the whole table. Rather than photocopying an entire notebook every day, you copy only the lines that were added, edited or crossed out.
 
 CDC learns about changes from the database's own journal. PostgreSQL always writes every change to its **WAL** so it can recover after a crash. CDC reads that same journal, so it does not have to query the table again and again, and it sees deletes too.
 
 The journey of order 1001:
 
-```
-1. Customer orders      -> INSERT 1001, pending    -> event "c" (create)
-2. Customer pays        -> UPDATE 1001, paid       -> event "u" (update)
-3. The order is deleted -> DELETE 1001             -> event "d" (delete)
-```
+![Each line in the journal becomes a CDC event and changes one row in the warehouse](../images/02-cdc.en.svg)
 
 Each Debezium event has a `before` part and an `after` part. The receiver uses them to add, change or remove row 1001 in the warehouse.
 
@@ -36,6 +36,16 @@ Each Debezium event has a `before` part and an `after` part. The receiver uses t
 | Lag | The gap between a change in the source and its arrival in the warehouse |
 
 **Try it:** after `make demo`, run `make flink`, wait a moment, then run `make cdc-test`. The test creates an order, changes its status, deletes it, and checks that all three steps reach Doris.
+
+### In the lab
+
+![Path A: the Flink job that streams orders into Doris](../../screenshots/flink.png)
+
+*Path A: the Flink job that streams orders into Doris.*
+
+![Path B: the Debezium connector shown in Kafka UI](../../screenshots/debezium.png)
+
+*Path B: the Debezium connector shown in Kafka UI.*
 
 ## Context
 

@@ -4,16 +4,15 @@
 
 **Trạng thái:** Đã chọn, cần nâng phiên bản · **Công cụ:** Apache Kafka 3.9, consumer Python
 
+![Đã chọn: Kafka, Consumer. So sánh với: Redpanda, Pulsar, NATS](../images/03-tools.vi.png)
+
 ## Kiến thức nền
 
 **Kafka là một log sự kiện**: một cuốn sổ chỉ viết thêm vào cuối, không tẩy xóa. Bên gửi viết sự kiện vào sổ, bên nhận đọc theo tốc độ của mình.
 
 Vì sao cần đứng giữa? Giả sử nguồn gửi thẳng cho kho mà kho đang tắt để bảo trì, sự kiện sẽ mất. Có Kafka ở giữa, sự kiện nằm chờ trong sổ, kho bật lại thì đọc tiếp. Nhiều bên cũng đọc được cùng một cuốn sổ: kho dữ liệu, hệ thống gửi email, hệ thống chống gian lận.
 
-```
-PostgreSQL -> Debezium -> [ Kafka topic: shop.public.orders ] -> consumer -> Doris
-              (producer)    0   1   2   3   4   5 ...              đã đọc tới 3
-```
+![Topic Kafka là danh sách đánh số. Bên ghi thêm vào cuối, mỗi bên đọc nhớ vị trí riêng](../images/03-log.vi.svg)
 
 | Thuật ngữ | Nghĩa dễ hiểu |
 |---|---|
@@ -28,6 +27,12 @@ PostgreSQL -> Debezium -> [ Kafka topic: shop.public.orders ] -> consumer -> Dor
 Consumer của lab ghi vào Doris **trước**, rồi mới lưu offset. Nếu hỏng ở giữa, nó đọc lại vài sự kiện đã ghi. Điều này không gây sai số vì ghi lại đơn 1001 lần nữa vẫn ra đúng một đơn 1001. Tính chất "làm lại nhiều lần vẫn ra một kết quả" gọi là **idempotent**, rất quan trọng khi làm dữ liệu.
 
 **Thử ngay:** chạy `make kafka`, mở Kafka UI ở http://localhost:18082, vào topic `shop.public.orders`, mở một message và tìm phần `before`, `after`, `op`.
+
+### Trong lab
+
+![Các sự kiện thay đổi của đơn hàng trong Kafka UI. Mỗi dòng có một offset riêng](../../screenshots/kafka-messages.png)
+
+*Các sự kiện thay đổi của đơn hàng trong Kafka UI. Mỗi dòng có một offset riêng.*
 
 ## Bối cảnh
 

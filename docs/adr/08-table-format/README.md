@@ -4,6 +4,8 @@
 
 **Status:** Accepted · **Tools:** Apache Iceberg 1.7
 
+![Chosen: Iceberg. Compared with: Delta Lake, Hudi, Parquet](../images/08-tools.en.png)
+
 ## The basics
 
 **Hot and cold data:** this week's orders are read all the time (hot), and orders from half a year ago are rarely opened (cold). Cold data usually moves to cheaper storage, the way seldom-used things go to the attic.
@@ -19,7 +21,9 @@ Table (Iceberg)      "orders consists of files 1, 2, 3; version 7 is current"
 - A **file format** such as Parquet says how data is arranged inside *one* file.
 - A **table format** such as Iceberg says *which files* make up a table at each moment.
 
-What happens without the table layer? Suppose a job is replacing 10 files and fails at the sixth. Readers would see 6 new files mixed with 4 old ones. With Iceberg, they keep seeing the old version until the new one is complete, then switch in one step.
+What happens without the table layer? Suppose a job is replacing 10 files and fails at the sixth. Readers would see 5 new files mixed with 5 old ones. With Iceberg, they keep seeing the old version until the new one is complete, then switch in one step.
+
+![A failed overwrite of plain files leaves a mix. With Iceberg readers stay on the last complete version](../images/08-atomic.en.svg)
 
 | Term | In plain words |
 |---|---|
@@ -31,6 +35,12 @@ What happens without the table layer? Suppose a job is replacing 10 files and fa
 | Schema evolution | Adding or changing columns without rewriting all the data |
 
 **Try it:** compare the [data files](../../screenshots/minio-data.png) with the [metadata files](../../screenshots/minio.png) of the same table. The data is the Parquet layer, the metadata is the Iceberg layer.
+
+### In the lab
+
+![The Parquet data files of the table in MinIO](../../screenshots/minio-data.png)
+
+*The Parquet data files of the table in MinIO.*
 
 ## Context
 

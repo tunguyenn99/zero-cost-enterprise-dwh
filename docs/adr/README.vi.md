@@ -20,6 +20,8 @@ Mỗi hồ sơ mở đầu bằng mục **Kiến thức nền**, giải thích k
 | 8 | Có chạy đúng không? Bảng này nghĩa là gì? | Giám sát, danh mục dữ liệu | [12](12-monitoring/README.vi.md), [13](13-metadata-catalog/README.vi.md) |
 | 9 | Chạy tất cả trên một máy bằng cách nào? | Container, CI/CD | [14](14-platform-and-admin/README.vi.md) |
 
+![Kiến trúc của lab: nguồn, thu nạp, kho dữ liệu và phân tích](../architecture/architecture.vi.gif)
+
 **Lộ trình ngắn nhất:** 01 → 02 → 06 → 07 → 11. Đọc xong năm hồ sơ này là hiểu trọn đường đi của một đơn hàng. Các hồ sơ còn lại đọc khi cần.
 
 **Cách học:** đọc phần Kiến thức nền, làm phần "Thử ngay", rồi mới đọc bảng so sánh. Chạy `make demo` một lần trước khi thử. Trên máy 8 GB, chạy `make stop` khi chuyển sang nhóm dịch vụ khác, rồi chạy `make sources warehouse` để bật lại các database. Dữ liệu vẫn được giữ.

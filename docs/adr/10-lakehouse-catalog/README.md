@@ -4,18 +4,19 @@
 
 **Status:** Accepted · **Tools:** Project Nessie 0.102
 
+![Chosen: Nessie. Compared with: Polaris, Lakekeeper, Unity Catalog, Hive](../images/10-tools.en.png)
+
 ## The basics
 
 A **catalog** answers one question: "where is the current version of this table?". Every time Iceberg writes, it creates a new metadata file. Storage may hold dozens of them, so something has to say which one is right.
 
-```
-Spark asks "where is lake.shop.orders?"
-   -> Nessie answers "metadata file number 7"
-      -> file 7 lists the Parquet files
-         -> Spark reads exactly those files from MinIO
-```
+![Spark asks Nessie, Nessie points to the current metadata file, which lists the Parquet files](../images/10-catalog.en.svg)
 
 It is like a library: MinIO is the shelves, Iceberg is each book's table of contents, and the catalog is the desk that knows which book is on which shelf.
+
+<img src="../images/photo-card-catalog.jpg" width="480" alt="A library card catalog: the drawers hold no books, only where to find them.">
+
+*A library card catalog: the drawers hold no books, only where to find them. Photo: [dfulmer](https://www.flickr.com/photos/28376044@N00/4350618884), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), resized.*
 
 **Nessie** adds ideas from Git. Every change is a commit you can look back at. You can create a branch, try a change, check it and only then merge it into `main`, while people reading `main` notice nothing.
 
@@ -30,6 +31,12 @@ It is like a library: MinIO is the shelves, Iceberg is each book's table of cont
 **Easy to confuse:** this catalog is for *machines* (Spark finding files). The data catalog in [record 13](../13-metadata-catalog/README.md) is for *people* (finding tables and their meaning).
 
 **Try it:** after `make cold` and `archive_orders`, open http://localhost:19120 and look at the commit history of the `main` branch.
+
+### In the lab
+
+![The commit history of the main branch in Nessie](../../screenshots/nessie.png)
+
+*The commit history of the main branch in Nessie.*
 
 ## Context
 

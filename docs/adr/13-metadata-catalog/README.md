@@ -4,6 +4,8 @@
 
 **Status:** Accepted · **Tools:** OpenMetadata 2.1
 
+![Chosen: OpenMetadata. Compared with: DataHub, dbt Docs](../images/13-tools.en.png)
+
 ## The basics
 
 **Metadata** is data that describes data. For a book, the text is the data, while the title, author and year are metadata. For the table `customer_segments`, metadata includes column names, data types, what each column means and what the table is built from.
@@ -16,9 +18,7 @@ A **data catalog** gathers metadata in one searchable place. It answers question
 
 The last one is answered by **lineage**, the path data takes:
 
-```
-bronze.orders -> silver.order_details -> gold.sales_by_day -> gold.monthly_category
-```
+![Read lineage forwards to see impact and backwards to find a cause](../images/13-lineage.en.svg)
 
 Follow it from left to right to see what a change will affect. Follow it from right to left to find the cause of a wrong number.
 
@@ -31,6 +31,12 @@ Follow it from left to right to see what a change will affect. Follow it from ri
 | Token | A secret string a program (here CI) uses to sign in |
 
 **Try it:** open the [lineage screenshot](../../screenshots/openmetadata.png) and work out which tables `silver.order_details` is built from. If your machine has enough memory, run `make metadata` and explore it yourself.
+
+### In the lab
+
+![Lineage of silver.order_details in OpenMetadata](../../screenshots/openmetadata.png)
+
+*Lineage of silver.order_details in OpenMetadata.*
 
 ## Context
 
