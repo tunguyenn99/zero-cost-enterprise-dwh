@@ -228,12 +228,14 @@ services:
     volumes:
     - ./.jars:/jars:ro
     - ./dags:/opt/airflow/dags:ro
+    - ./dbt:/dbt:ro
     - airflow_home:/opt/airflow
     ports:
     - 127.0.0.1:${AIRFLOW_PORT:-18080}:8080
     secrets:
     - mysql_reader
     - doris_batch
+    - doris_dbt
     - minio_writer
     - airflow_fernet
     - airflow_web
@@ -335,6 +337,193 @@ services:
     volumes:
     - ./infra/superset/start.sh:/start.sh:ro
     - superset_home:/app/superset_home
+  metrics:
+    security_opt: *no-new-privileges
+    networks: [orders, warehouse, monitoring]
+    profiles:
+    - monitoring
+    build: .
+    command: ["python", "-m", "dwh.metrics"]
+    secrets:
+    - pg_monitor
+    - doris_monitor
+    read_only: true
+    cap_drop:
+    - ALL
+    tmpfs:
+    - /tmp
+  kafka-exporter:
+    security_opt: *no-new-privileges
+    networks: [broker, monitoring]
+    profiles:
+    - kafka
+    image: danielqsj/kafka-exporter:v1.12.0
+    command: ["--kafka.server=kafka:9092"]
+    # The exporter exits while the broker is still starting.
+    restart: on-failure
+    cap_drop:
+    - ALL
+  prometheus:
+    security_opt: *no-new-privileges
+    networks: [warehouse, monitoring]
+    profiles:
+    - monitoring
+    image: prom/prometheus:v3.17.0
+    command:
+    - --config.file=/etc/prometheus/prometheus.yml
+    - --storage.tsdb.path=/prometheus
+    - --storage.tsdb.retention.time=7d
+    ports:
+    - 127.0.0.1:${PROMETHEUS_PORT:-19090}:9090
+    cap_drop:
+    - ALL
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:9090/-/ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    volumes:
+    - ./infra/prometheus:/etc/prometheus:ro
+    - prometheus_data:/prometheus
+  grafana:
+    security_opt: *no-new-privileges
+    networks: [monitoring]
+    profiles:
+    - monitoring
+    image: grafana/grafana:13.0.16
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: 'false'
+      GF_PLUGINS_PREINSTALL_DISABLED: 'true'
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/operations.json
+    ports:
+    - 127.0.0.1:${GRAFANA_PORT:-13000}:3000
+    cap_drop:
+    - ALL
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    secrets:
+    - grafana_admin
+    volumes:
+    - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+    - ./infra/grafana/dashboards:/etc/grafana/dashboards:ro
+    - grafana_data:/var/lib/grafana
+  omd-db:
+    security_opt: *no-new-privileges
+    networks: [metadata]
+    profiles:
+    - metadata
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: openmetadata
+      POSTGRES_DB: openmetadata
+      POSTGRES_PASSWORD_FILE: /run/secrets/omd_db
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "openmetadata"]
+      interval: 5s
+      retries: 30
+    secrets:
+    - omd_db
+    volumes:
+    - omd_db:/var/lib/postgresql/data
+  omd-search:
+    security_opt: *no-new-privileges
+    # No authentication, so it stays on an internal network without a published port.
+    networks: [metadata]
+    profiles:
+    - metadata
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.3.0
+    environment:
+      discovery.type: single-node
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+      xpack.security.enabled: 'false'
+      xpack.ml.enabled: 'false'
+      ingest.geoip.downloader.enabled: 'false'
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:9200/_cluster/health?wait_for_status=yellow&timeout=3s"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    volumes:
+    - omd_search:/usr/share/elasticsearch/data
+  omd:
+    security_opt: *no-new-privileges
+    networks: [metadata, metadata_ui]
+    profiles:
+    - metadata
+    image: docker.getcollate.io/openmetadata/server:2.1.2
+    depends_on:
+      omd-db:
+        condition: service_healthy
+      omd-search:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "/start.sh"]
+    environment:
+      DB_DRIVER_CLASS: org.postgresql.Driver
+      DB_SCHEME: postgresql
+      DB_PARAMS: sslmode=disable
+      DB_HOST: omd-db
+      DB_PORT: 5432
+      DB_USER: openmetadata
+      OM_DATABASE: openmetadata
+      DB_CONNECTION_POOL_MAX_SIZE: 20
+      DB_CONNECTION_POOL_MIN_SIZE: 2
+      DB_CONNECTION_POOL_MIN_IDLE: 2
+      SEARCH_TYPE: elasticsearch
+      ELASTICSEARCH_HOST: omd-search
+      # The image ships a public signing key. This lab signs tokens with its own.
+      RSA_PUBLIC_KEY_FILE_PATH: /run/secrets/omd_jwt_public
+      RSA_PRIVATE_KEY_FILE_PATH: /run/secrets/omd_jwt_private
+      JWT_KEY_ID: enterprise-lab
+      AUTHENTICATION_ENABLE_SELF_SIGNUP: 'false'
+      MASK_PASSWORDS_API: 'true'
+      # Ingestion runs from the host and CI, not from a second Airflow.
+      PIPELINE_SERVICE_CLIENT_ENABLED: 'false'
+      OPENMETADATA_HEAP_OPTS: -Xms256m -Xmx768m
+    ports:
+    - 127.0.0.1:${OMD_PORT:-18585}:8585
+    cap_drop:
+    - ALL
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8585/api/v1/system/version"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+    secrets:
+    - omd_db
+    - omd_fernet
+    - omd_jwt_private
+    - omd_jwt_public
+    volumes:
+    - ./infra/openmetadata/start.sh:/start.sh:ro
+  # One-shot job started by openmetadata/deploy.sh. CI builds the same image.
+  omd-ingest:
+    security_opt: *no-new-privileges
+    networks: [warehouse, metadata_ui]
+    profiles:
+    - metadata-tools
+    build: openmetadata
+    environment:
+      OMD_HOST: http://omd:8585/api
+    secrets:
+    - doris_catalog
+    read_only: true
+    cap_drop:
+    - ALL
+    tmpfs:
+    - /tmp
+    volumes:
+    - ./dbt/target:/lab/dbt/target:ro
+
 networks:
   orders: {}
   products: {}
@@ -345,6 +534,9 @@ networks:
   broker: {internal: true}
   console: {}
   lake: {}
+  monitoring: {}
+  metadata: {internal: true}
+  metadata_ui: {}
 volumes:
   kafka_data: null
   pg: null
@@ -355,6 +547,10 @@ volumes:
   doris_be: null
   airflow_home: null
   superset_home: null
+  prometheus_data: null
+  grafana_data: null
+  omd_db: null
+  omd_search: null
 secrets:
   doris_admin:
     file: ./.local/secrets/doris_admin
@@ -392,3 +588,21 @@ secrets:
     file: ./.local/secrets/airflow_fernet
   airflow_web:
     file: ./.local/secrets/airflow_web
+  pg_monitor:
+    file: ./.local/secrets/pg_monitor
+  doris_monitor:
+    file: ./.local/secrets/doris_monitor
+  grafana_admin:
+    file: ./.local/secrets/grafana_admin
+  doris_catalog:
+    file: ./.local/secrets/doris_catalog
+  omd_db:
+    file: ./.local/secrets/omd_db
+  omd_admin:
+    file: ./.local/secrets/omd_admin
+  omd_fernet:
+    file: ./.local/secrets/omd_fernet
+  omd_jwt_private:
+    file: ./.local/secrets/omd_jwt_private
+  omd_jwt_public:
+    file: ./.local/secrets/omd_jwt_public

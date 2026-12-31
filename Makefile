@@ -4,7 +4,7 @@ export LOCAL=1
 DC := docker compose
 PY := .venv/bin/python
 DBT := cd dbt && DBT_ENV_SECRET_DORIS="$$(cat ../.local/secrets/doris_dbt)" ../.venv/bin/dbt
-.PHONY: demo env setup secrets sources warehouse models check flink kafka batch cold bi dashboard stop cdc-test test ci lint format docs status stop-cdc adminer
+.PHONY: demo env setup secrets sources warehouse models check flink kafka batch cold bi dashboard stop cdc-test test ci lint format docs status stop-cdc adminer monitoring openmetadata metadata
 
 demo: setup
 	@test -z "$$($(DC) --profile '*' ps --status running -q flink sink airflow)" || (echo 'Stop CDC and Airflow before a snapshot'; exit 1)
@@ -44,10 +44,10 @@ flink:
 
 kafka:
 	@test -z "$$($(DC) --profile '*' ps --status running -q flink)" || (echo 'Run make stop-cdc first'; exit 1)
-	$(DC) up -d --build sink kafka-ui
+	$(DC) up -d --build sink kafka-ui kafka-exporter
 
 stop-cdc:
-	$(DC) --profile '*' stop flink sink connect kafka-ui kafka
+	$(DC) --profile '*' stop flink sink connect kafka-ui kafka-exporter kafka
 
 batch:
 	sh infra/airflow/jars.sh
@@ -62,6 +62,22 @@ bi:
 
 dashboard:
 	$(DC) exec -T -e SUPERSET_PORT superset python < bi/dashboard.py
+
+openmetadata: setup
+	$(DC) up -d --wait omd
+	@# Replaces the default admin password as soon as the server is up.
+	@OMD_HOST="http://127.0.0.1:$${OMD_PORT:-18585}/api" $(PY) openmetadata/bot_token.py > /dev/null
+
+# Structure comes from Doris. Descriptions and lineage come from dbt.
+metadata: openmetadata
+	$(PY) -m dwh.warehouse
+	$(DBT) parse --profiles-dir .
+	sh openmetadata/deploy.sh doris dbt
+
+monitoring: warehouse
+	$(DC) up -d --wait pg
+	sh infra/postgres/monitor.sh
+	$(DC) up -d --build --wait metrics prometheus grafana
 
 adminer:
 	$(DC) up -d adminer
