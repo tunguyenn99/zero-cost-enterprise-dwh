@@ -1,0 +1,23 @@
+# Descriptions and lineage from the dbt manifest. Needs only OpenMetadata,
+# so CI can deploy it without reaching the warehouse.
+source:
+  type: dbt
+  serviceName: enterprise_lab
+  sourceConfig:
+    config:
+      type: DBT
+      dbtConfigSource:
+        dbtConfigType: local
+        dbtManifestFilePath: /lab/dbt/target/manifest.json
+      dbtUpdateDescriptions: true
+      includeTags: true
+sink:
+  type: metadata-rest
+  config: {}
+workflowConfig:
+  loggerLevel: WARN
+  openMetadataServerConfig:
+    hostPort: "${OMD_HOST}"
+    authProvider: openmetadata
+    securityConfig:
+      jwtToken: "${OMD_TOKEN}"

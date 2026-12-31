@@ -1,0 +1,29 @@
+# Tables and columns. Needs access to Doris, so CI does not run it.
+source:
+  type: doris
+  serviceName: enterprise_lab
+  serviceConnection:
+    config:
+      type: Doris
+      username: shop_catalog
+      password: "${DORIS_PASSWORD}"
+      hostPort: "doris:9030"
+  sourceConfig:
+    config:
+      type: DatabaseMetadata
+      includeViews: true
+      markDeletedTables: true
+      schemaFilterPattern:
+        includes: ["^bronze$", "^silver$", "^gold$"]
+      tableFilterPattern:
+        excludes: [".*_staging$"]
+sink:
+  type: metadata-rest
+  config: {}
+workflowConfig:
+  loggerLevel: WARN
+  openMetadataServerConfig:
+    hostPort: "${OMD_HOST}"
+    authProvider: openmetadata
+    securityConfig:
+      jwtToken: "${OMD_TOKEN}"
