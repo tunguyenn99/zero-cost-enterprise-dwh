@@ -1,0 +1,29 @@
+groups:
+  - name: warehouse
+    rules:
+      - alert: LayerUnavailable
+        expr: shop_layer_up == 0
+        for: 2m
+        annotations:
+          summary: "Không truy vấn được {{ $labels.layer }}"
+      - alert: BronzeBehindSource
+        expr: abs(shop_orders{layer="source"} - ignoring(layer) shop_orders{layer="bronze"}) > 100
+        for: 10m
+        annotations:
+          summary: "Bronze lệch nguồn {{ $value }} đơn trong hơn 10 phút"
+      - alert: GoldRevenueMismatch
+        expr: abs(shop_paid_revenue_vnd{layer="bronze"} - ignoring(layer) shop_paid_revenue_vnd{layer="gold"}) > 0
+        for: 10m
+        annotations:
+          summary: "Doanh thu Gold không khớp Bronze"
+      # PostgreSQL drops a slot's WAL at 512 MB. A lost slot needs a new snapshot.
+      - alert: ReplicationSlotNearLimit
+        expr: shop_slot_retained_bytes > 384 * 1024 * 1024
+        for: 5m
+        annotations:
+          summary: "Slot {{ $labels.slot }} sắp mất WAL"
+      - alert: KafkaConsumerLag
+        expr: sum by (consumergroup) (kafka_consumergroup_lag{consumergroup="doris"}) > 1000
+        for: 5m
+        annotations:
+          summary: "Consumer {{ $labels.consumergroup }} đang chậm {{ $value }} sự kiện"

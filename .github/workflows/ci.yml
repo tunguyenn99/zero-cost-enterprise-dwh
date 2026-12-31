@@ -1,0 +1,44 @@
+name: Lab checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, needs v6.0.3+ for SHA-256 repositories
+        with:
+          persist-credentials: false
+      - run: pipx install uv==0.9.30
+      - run: uv sync --locked --python 3.12
+      - run: make ci
+
+  # Publish dbt descriptions and lineage to OpenMetadata after checks pass on main.
+  # Skipped until the OMD_HOST repository variable is set. See openmetadata/README.md.
+  deploy-metadata:
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.OMD_HOST != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: openmetadata
+    concurrency:
+      group: deploy-metadata
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, needs v6.0.3+ for SHA-256 repositories
+        with:
+          persist-credentials: false
+      - run: pipx install uv==0.9.30
+      - run: uv sync --locked --python 3.12
+      - name: Build the dbt manifest
+        run: cd dbt && DBT_ENV_SECRET_DORIS=offline ../.venv/bin/dbt parse --profiles-dir .
+      - name: Deploy to OpenMetadata
+        env:
+          OMD_HOST: ${{ vars.OMD_HOST }}
+          OMD_TOKEN: ${{ secrets.OMD_TOKEN }}
+        run: |
+          case "$OMD_HOST" in https://*) ;; *) echo "OMD_HOST must use https"; exit 1 ;; esac
+          test -n "$OMD_TOKEN" || { echo "OMD_TOKEN secret is missing"; exit 1; }
+          docker build --quiet --tag omd-ingest openmetadata
+          printf '%s\n' "$OMD_TOKEN" | docker run --rm --interactive --env OMD_HOST \
+            --volume "$PWD/dbt/target:/lab/dbt/target:ro" omd-ingest dbt

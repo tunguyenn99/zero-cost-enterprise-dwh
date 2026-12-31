@@ -1,0 +1,44 @@
+version: 2
+models:
+  - name: daily_sales
+    description: "Số đơn đã thanh toán, sản lượng và doanh thu VND theo ngày đặt và ngành hàng."
+    columns:
+      - name: revenue_vnd
+        data_tests: [not_null]
+  - name: sales_by_day
+    description: "Đơn, đơn hủy, sản lượng và doanh thu theo ngày, ngành hàng và thành phố. is_complete = 0 cho ngày hiện tại."
+    columns:
+      - name: revenue_vnd
+        data_tests: [not_null]
+      - name: weekday
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
+  - name: monthly_category
+    description: "Doanh thu, tỷ trọng và tăng trưởng bình quân ngày theo tháng và ngành hàng."
+    columns:
+      - name: revenue_share
+        data_tests: [not_null]
+  - name: product_performance
+    description: "Doanh thu, hạng ABC, tỷ lệ hủy và số ngày đủ hàng của từng sản phẩm."
+    columns:
+      - name: product_id
+        data_tests: [not_null, unique]
+      - name: abc_class
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['A', 'B', 'C']
+  - name: customer_segments
+    description: "Điểm RFM (gần đây, tần suất, giá trị) và phân khúc của từng khách đã mua."
+    columns:
+      - name: customer_id
+        data_tests: [not_null, unique]
+      - name: segment
+        data_tests: [not_null]
+  - name: cohort_retention
+    description: "Tỷ lệ khách quay lại theo tháng mua đầu tiên."
+    columns:
+      - name: retention
+        data_tests: [not_null]

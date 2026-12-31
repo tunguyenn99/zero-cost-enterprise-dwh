@@ -1,0 +1,11 @@
+shop:
+  target: local
+  outputs:
+    local:
+      type: doris
+      host: "{{ env_var('DORIS_HOST', '127.0.0.1') }}"
+      port: "{{ env_var('DORIS_PORT', '19030') | int }}"
+      username: shop_dbt
+      password: "{{ env_var('DBT_ENV_SECRET_DORIS') }}"
+      schema: silver
+      threads: 1
