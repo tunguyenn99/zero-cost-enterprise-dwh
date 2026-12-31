@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+target/
+logs/
+.user.yml
+.env
+*.jar
+.jars/
+docs/dwh-screenshots.zip
+.local/
+.env.*
+!.env.example
+.pytest_cache/
+.ruff_cache/
+*.pem
+*.key
