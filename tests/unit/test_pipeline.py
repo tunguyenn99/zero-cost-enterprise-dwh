@@ -1,0 +1,51 @@
+import datetime
+import json
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
+import pytest
+
+from dwh.consumer import changes
+from dwh.warehouse import stage
+
+
+def message(key, day=0, op="c"):
+    row = {"order_id": key, "order_day": day}
+    return SimpleNamespace(
+        value=json.dumps({"op": op, "before": row, "after": None if op == "d" else row})
+    )
+
+
+def test_cdc_keeps_last_event_per_key_and_skips_tombstones():
+    rows, deletes = changes(
+        {
+            0: [
+                message(1),
+                message(1, 1, "u"),
+                message(2),
+                message(2, op="d"),
+                SimpleNamespace(value=None),
+            ],
+            1: [message(3)],
+        }
+    )
+    assert rows == [
+        {"order_id": 1, "order_day": datetime.date(1970, 1, 2)},
+        {"order_id": 3, "order_day": datetime.date(1970, 1, 1)},
+    ]
+    assert deletes == [2]
+
+
+@pytest.mark.parametrize("pages,count", [([[]], 0), ([[(1,)], []], 0)])
+def test_snapshot_rejects_empty_or_incomplete_staging(pages, count):
+    source, dest = MagicMock(), MagicMock()
+    source.cursor.return_value.__enter__.return_value.fetchmany.side_effect = pages
+    dest.fetchone.return_value = (count,)
+    with pytest.raises(ValueError):
+        stage(source, dest, "orders")
+    assert all("staging" in call.args[0] for call in dest.execute.call_args_list)
+
+
+def test_snapshot_identifiers_are_limited():
+    with pytest.raises(ValueError):
+        stage(None, None, "customers")
