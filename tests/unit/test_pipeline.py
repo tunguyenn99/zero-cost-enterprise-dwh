@@ -6,6 +6,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from dwh.consumer import changes
+from dwh.generator import CATEGORY_DEMAND, history
 from dwh.warehouse import stage
 
 
@@ -48,4 +49,18 @@ def test_snapshot_rejects_empty_or_incomplete_staging(pages, count):
 
 def test_snapshot_identifiers_are_limited():
     with pytest.raises(ValueError):
-        stage(None, None, "customers")
+        stage(None, None, "payments")
+
+
+def test_history_is_complete_ordered_and_priced():
+    products = {i: (i * 1000, category) for i, category in enumerate(CATEGORY_DEMAND, 1)}
+    today = datetime.date(2026, 12, 31)
+    rows = history(products, today, days=60, count=500, customers=40)
+    days = [row[5] for row in rows]
+    assert len(rows) == 500
+    assert days == sorted(days)
+    assert today - datetime.timedelta(days=60) <= days[0] and days[-1] < today
+    for customer, product, qty, amount, status, _ in rows:
+        assert 1 <= customer <= 40
+        assert amount == products[product][0] * qty
+        assert status in ("paid", "cancelled")

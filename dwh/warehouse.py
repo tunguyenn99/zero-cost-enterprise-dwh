@@ -15,6 +15,14 @@ GRANTS = {
 }
 
 
+# Names stay in PostgreSQL. The warehouse only needs the key and the city.
+SNAPSHOT_COLUMNS = {
+    "orders": "order_id,customer_id,product_id,qty,amount,status,order_day",
+    "products": "product_id,product_name,category,price,stock",
+    "customers": "customer_id,city",
+}
+
+
 def bootstrap():
     with doris("root") as db, db.cursor() as c:
         for name in ("bronze", "silver", "gold"):
@@ -30,6 +38,7 @@ def bootstrap():
                 "product_id",
                 "product_id INT NOT NULL, product_name VARCHAR(100), category VARCHAR(40), price BIGINT, stock INT",
             ),
+            ("customers", "customer_id", "customer_id INT NOT NULL, city VARCHAR(100)"),
         ]:
             c.execute(f"""CREATE TABLE IF NOT EXISTS bronze.{table} ({columns})
                 UNIQUE KEY({key}) DISTRIBUTED BY HASH({key}) BUCKETS 1
@@ -46,14 +55,14 @@ def bootstrap():
 
 
 def stage(source, dest, table):
-    if table not in ("orders", "products"):
+    if table not in SNAPSHOT_COLUMNS:
         raise ValueError("Unknown table")
     name = f"bronze.{table}_staging"
     dest.execute(f"DROP TABLE IF EXISTS {name}")
     dest.execute(f"CREATE TABLE {name} LIKE bronze.{table}")
     count = 0
     with source.cursor() as cur:
-        cur.execute(f"SELECT * FROM {table}")
+        cur.execute(f"SELECT {SNAPSHOT_COLUMNS[table]} FROM {table}")
         while rows := cur.fetchmany(500):
             dest.executemany(f"INSERT INTO {name} VALUES ({','.join(['%s'] * len(rows[0]))})", rows)
             count += len(rows)
@@ -66,8 +75,9 @@ def stage(source, dest, table):
 def snapshot():
     with closing(postgres()) as pg, mysql() as erp, doris("root") as db, db.cursor() as dest:
         stage(pg, dest, "orders")
+        stage(pg, dest, "customers")
         stage(erp, dest, "products")
-        for table in ("products", "orders"):
+        for table in ("products", "customers", "orders"):
             dest.execute(
                 f'ALTER TABLE bronze.{table} REPLACE WITH TABLE {table}_staging PROPERTIES ("swap"="false")'
             )
