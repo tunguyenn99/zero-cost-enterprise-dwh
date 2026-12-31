@@ -4,21 +4,23 @@
 
 **Status:** Accepted, Kafka UI replacement needed · **Tools:** Docker Compose, uv, GitHub Actions, Adminer, Kafka UI
 
+![Chosen: Compose, uv, Actions, Adminer, Kafka UI. Compared with: Kubernetes, Podman, Poetry, GitLab CI, Jenkins, CloudBeaver, Kafbat UI](../images/14-tools.en.png)
+
 ## The basics
 
 This record covers the things that keep the project running and in good shape, although they do not process data themselves.
 
 A **container** packs software together with everything it needs, like a lunch box that is ready to eat anywhere. You do not have to install PostgreSQL, Kafka or Doris yourself. **Docker Compose** describes many containers in one file and starts them together.
 
+<img src="../images/photo-container-ship.jpg" width="480" alt="Every box has the same shape, so any ship or crane can carry it whatever is inside. Software containers borrow this idea.">
+
+*Every box has the same shape, so any ship or crane can carry it whatever is inside. Software containers borrow this idea. Photo: [NOAA's National Ocean Service](https://www.flickr.com/photos/40322276@N04/5369581593), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), resized.*
+
 **Locking packages:** if a project only says "needs pandas", your machine may install a different version from mine, and an error may appear on only one of them. A lock file (`uv.lock`) records exact versions so every machine is the same.
 
 **CI/CD** is automatic checking and releasing:
 
-```
-you push code -> CI: check formatting, run tests, check configuration
-                   |-- failure -> stop, show red
-                   `-- success, and the branch is main -> CD: deploy metadata to OpenMetadata
-```
+![A push starts the checks. If they pass on main, metadata is deployed. If not, everything stops](../images/14-ci-cd.en.svg)
 
 | Term | In plain words |
 |---|---|

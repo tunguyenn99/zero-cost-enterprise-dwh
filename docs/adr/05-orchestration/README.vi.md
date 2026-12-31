@@ -4,11 +4,19 @@
 
 **Trạng thái:** Đã chọn, cần nâng phiên bản lớn · **Công cụ:** Apache Airflow 2.10
 
+![Đã chọn: Airflow. So sánh với: Dagster, Prefect, Kestra](../images/05-tools.vi.png)
+
 ## Kiến thức nền
 
 **Điều phối (orchestration)** là việc quyết định chạy cái gì, khi nào, theo thứ tự nào, và làm gì khi lỗi. Nhạc công chơi nhạc, còn nhạc trưởng ra hiệu khi nào chơi. Airflow là nhạc trưởng: nó không tự xử lý dữ liệu mà gọi Spark và dbt làm.
 
+<img src="../images/photo-orchestra.jpg" width="480" alt="Nhạc trưởng không chơi nhạc cụ nào nhưng ra hiệu cho mọi người khi nào bắt đầu. Airflow làm việc đó với Spark và dbt.">
+
+*Nhạc trưởng không chơi nhạc cụ nào nhưng ra hiệu cho mọi người khi nào bắt đầu. Airflow làm việc đó với Spark và dbt. Ảnh: [Peter Curbishley](https://www.flickr.com/photos/80942291@N00/44882276352), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), đã thu nhỏ.*
+
 Vì sao không đặt giờ là xong? Giả sử chép sản phẩm lúc 1:00 và làm báo cáo lúc 1:10. Hôm nào bước chép mất 15 phút, báo cáo sẽ chạy trên dữ liệu cũ mà không ai hay. Công cụ điều phối cho phép nói: "chỉ làm báo cáo *sau khi* chép xong".
+
+![Đặt giờ cố định thì bước chép chậm khiến báo cáo dùng dữ liệu cũ. Có điều phối thì báo cáo chờ](../images/05-schedule.vi.svg)
 
 ```
 products_hourly  --chép xong-->  dbt_build  -->  Gold đã cập nhật
@@ -25,6 +33,12 @@ products_hourly  --chép xong-->  dbt_build  -->  Gold đã cập nhật
 | Backfill | Chạy bù cho những ngày đã qua |
 
 **Thử ngay:** trong Airflow, bật `dbt_build`, rồi chạy tay `products_hourly`. Khi nó xong, `dbt_build` tự chạy dù bạn không bấm gì.
+
+### Trong lab
+
+![Danh sách DAG trong Airflow](../../screenshots/airflow.png)
+
+*Danh sách DAG trong Airflow.*
 
 ## Bối cảnh
 

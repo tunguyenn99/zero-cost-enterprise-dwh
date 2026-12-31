@@ -4,6 +4,8 @@
 
 **Status:** Accepted · **Tools:** PostgreSQL 16, MySQL 8.4, Faker
 
+![Chosen: PostgreSQL, MySQL, Faker. Compared with: MariaDB, Oracle](../images/01-tools.en.png)
+
 ## The basics
 
 A **source database** is where an application writes its daily data. When you place an order on a website, the application adds a row to an `orders` table. That row is where everything in this project begins.
@@ -19,6 +21,16 @@ This kind of database is called **OLTP** (transaction processing). It is good at
 | WAL (PostgreSQL), binlog (MySQL) | A journal of every change. CDC reads from it |
 
 **Try it:** run `make sources` and `make adminer`, open http://localhost:18081, go to the `orders` table and reload a few times. New orders appear because Faker is playing the customers.
+
+### In the lab
+
+![The orders table in PostgreSQL, opened in Adminer](../../screenshots/postgresql.png)
+
+*The orders table in PostgreSQL, opened in Adminer.*
+
+![The products table in MySQL, opened in Adminer](../../screenshots/mysql.png)
+
+*The products table in MySQL, opened in Adminer.*
 
 ## Context
 

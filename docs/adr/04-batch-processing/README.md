@@ -4,11 +4,19 @@
 
 **Status:** Accepted · **Tools:** Apache Spark 3.5 (local mode)
 
+![Chosen: Spark. Compared with: Polars, DuckDB, Trino, Flink, Python](../images/04-tools.en.png)
+
 ## The basics
 
 **Batch processing** means collecting data and handling it in one go on a schedule, like doing laundry once you have a full load. It is simple and easy to repeat after a failure. The price is that data is not immediate.
 
+<img src="../images/photo-laundromat.jpg" width="480" alt="Batch processing is like laundry: wait for a full load, then wash it all at once.">
+
+*Batch processing is like laundry: wait for a full load, then wash it all at once. Photo: [rick](https://www.flickr.com/photos/35034361412@N01/2285688554), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), resized.*
+
 **Spark** is a tool for processing large data. Its main idea is to divide the work: cut the data into parts, let many machines (or CPU cores) work at once, then combine the results. This lab runs Spark on one machine with two threads, but code written this way can also run on a cluster.
+
+![Spark splits a table into parts, processes them in parallel and combines the result](../images/04-split-work.en.svg)
 
 A batch job usually has three steps, known as **ETL**:
 
@@ -29,6 +37,12 @@ If raw data is loaded first and transformed inside the warehouse, it is called *
 | Full load / incremental | Copy the whole table / copy only what is new |
 
 **Try it:** run `make batch`, open Airflow at http://localhost:18080, switch on and run `products_hourly`, then read the log of the `spark_load` task.
+
+### In the lab
+
+![A finished products_hourly job in Spark History Server](../../screenshots/spark.png)
+
+*A finished products_hourly job in Spark History Server.*
 
 ## Context
 

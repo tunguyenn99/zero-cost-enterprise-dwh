@@ -4,6 +4,8 @@
 
 **Status:** Accepted · **Tools:** dbt Core 1.12, dbt-doris 1.0
 
+![Chosen: dbt. Compared with: SQLMesh, Dataform, Spark](../images/07-tools.en.png)
+
 ## The basics
 
 **Transformation** turns raw data into useful data: tidy the spelling, join tables, calculate numbers. **dbt** lets you do this with SQL files. You write a `SELECT` that describes the result you want, and dbt creates the table or view and runs everything in the right order.
@@ -31,6 +33,16 @@ left join {{ ref('products') }} p on o.product_id = p.product_id
 | Data mart | A table prepared for one need, like the Gold tables |
 
 **Try it:** open [order_details.sql](../../../dbt/models/silver/order_details.sql), then run `make models` and read the list of models and tests in the order dbt ran them.
+
+### In the lab
+
+![Lineage drawn by dbt Docs: every ref() becomes an arrow](../../screenshots/dbt.png)
+
+*Lineage drawn by dbt Docs: every ref() becomes an arrow.*
+
+![The documentation page of the customer_segments model](../../screenshots/dbt-lineage.png)
+
+*The documentation page of the customer_segments model.*
 
 ## Context
 

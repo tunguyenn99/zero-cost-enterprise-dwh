@@ -20,6 +20,8 @@ Every record opens with **The basics**, which explains the ideas from the beginn
 | 8 | Is it working? What does this table mean? | Monitoring, data catalog | [12](12-monitoring/README.md), [13](13-metadata-catalog/README.md) |
 | 9 | How does it all run on one machine? | Containers, CI/CD | [14](14-platform-and-admin/README.md) |
 
+![Architecture of the lab: sources, ingestion, warehouse and analytics](../architecture/architecture.en.gif)
+
 **The shortest path:** 01 → 02 → 06 → 07 → 11. These five follow one order from start to finish. Read the others when you need them.
 
 **How to study:** read The basics, do the "Try it" part, and only then read the comparison. Run `make demo` once before you begin. On an 8 GB machine, run `make stop` when you move to another group of services, then `make sources warehouse` to bring back the databases. Your data is kept.

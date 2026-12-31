@@ -4,9 +4,15 @@
 
 **Trạng thái:** Đã chọn · **Công cụ:** Prometheus 3.17, Grafana 13.0
 
+![Đã chọn: Prometheus, Grafana. So sánh với: VictoriaMetrics, Zabbix, Datadog](../images/12-tools.vi.png)
+
 ## Kiến thức nền
 
 **Giám sát (monitoring)** là đo liên tục để biết hệ thống có khỏe không, giống bảng đồng hồ trên xe: bạn biết sắp hết xăng trước khi xe dừng.
+
+<img src="../images/photo-fuel-gauge.jpg" width="480" alt="Đèn báo sáng lên trước khi xe dừng. Một cảnh báo tốt cũng vậy.">
+
+*Đèn báo sáng lên trước khi xe dừng. Một cảnh báo tốt cũng vậy. Ảnh: [chrismetcalfTV](https://www.flickr.com/photos/73207064@N00/185202451), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), đã thu nhỏ.*
 
 Với dữ liệu, có hai loại sức khỏe cần đo:
 
@@ -37,6 +43,12 @@ metrics.py đưa ra con số  <-- Prometheus đến lấy mỗi 30 giây và lư
 Luật cảnh báo có thời gian chờ (10 phút ở ví dụ trên) vì CDC luôn trễ một chút. Báo động ngay khi lệch một đơn sẽ kêu liên tục và mọi người sẽ bỏ qua nó.
 
 **Thử ngay:** chạy `make monitoring`, mở Grafana ở http://localhost:13000. Chạy `make stop-cdc`, chờ vài phút và xem Bronze tụt dần so với nguồn.
+
+### Trong lab
+
+![Dashboard vận hành trong Grafana](../../screenshots/grafana.png)
+
+*Dashboard vận hành trong Grafana.*
 
 ## Bối cảnh
 

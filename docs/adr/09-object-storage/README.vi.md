@@ -4,9 +4,15 @@
 
 **Trạng thái:** Đã chọn, cần thay thế · **Công cụ:** MinIO (bản tháng 9/2025)
 
+![Đã chọn: MinIO. So sánh với: SeaweedFS, Garage, RustFS](../images/09-tools.vi.png)
+
 ## Kiến thức nền
 
 **Object storage** là cách lưu file qua mạng bằng tên, không phải ổ đĩa gắn vào máy. Nó giống dịch vụ gửi đồ: bạn đưa món đồ và nhận một mã, khi cần thì đưa mã ra lấy.
+
+<img src="../images/photo-lockers.jpg" width="480" alt="Tủ gửi đồ có đánh số: bạn chỉ cần nhớ số tủ. Trong object storage, con số đó gọi là key.">
+
+*Tủ gửi đồ có đánh số: bạn chỉ cần nhớ số tủ. Trong object storage, con số đó gọi là key. Ảnh: [allynfolksjr](https://www.flickr.com/photos/8070778@N02/45137714295), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), đã thu nhỏ.*
 
 | | Ổ đĩa thường | Object storage |
 |---|---|---|
@@ -26,6 +32,12 @@
 | Policy | Luật quy định tài khoản nào được làm gì, ở đâu |
 
 **Thử ngay:** trên máy đã có sẵn image MinIO, chạy `make cold` rồi mở http://localhost:19001 để xem bucket `archive`. Sau khi chạy `archive_orders`, các file Parquet sẽ xuất hiện trong đó.
+
+### Trong lab
+
+![Các file metadata của Iceberg trên trang web MinIO. Mỗi dòng là một object](../../screenshots/minio.png)
+
+*Các file metadata của Iceberg trên trang web MinIO. Mỗi dòng là một object.*
 
 ## Bối cảnh
 

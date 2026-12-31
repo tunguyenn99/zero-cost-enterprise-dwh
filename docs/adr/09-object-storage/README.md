@@ -4,9 +4,15 @@
 
 **Status:** Accepted, replacement needed · **Tools:** MinIO (September 2025 release)
 
+![Chosen: MinIO. Compared with: SeaweedFS, Garage, RustFS](../images/09-tools.en.png)
+
 ## The basics
 
 **Object storage** keeps files over the network by name instead of on a disk attached to your machine. It works like a cloakroom: you hand over an item, get a ticket, and show the ticket to get it back.
+
+<img src="../images/photo-lockers.jpg" width="480" alt="Numbered lockers: you need the number, not the way inside. In object storage the number is called a key.">
+
+*Numbered lockers: you need the number, not the way inside. In object storage the number is called a key. Photo: [allynfolksjr](https://www.flickr.com/photos/8070778@N02/45137714295), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), resized.*
 
 | | Ordinary disk | Object storage |
 |---|---|---|
@@ -26,6 +32,12 @@
 | Policy | Rules for which account may do what, and where |
 
 **Try it:** on a machine that already has the MinIO images, run `make cold` and open http://localhost:19001 to see the `archive` bucket. After `archive_orders` has run, its Parquet files appear there.
+
+### In the lab
+
+![Iceberg metadata files in the MinIO web page. Every line is an object](../../screenshots/minio.png)
+
+*Iceberg metadata files in the MinIO web page. Every line is an object.*
 
 ## Context
 

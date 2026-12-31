@@ -4,18 +4,19 @@
 
 **Trạng thái:** Đã chọn · **Công cụ:** Project Nessie 0.102
 
+![Đã chọn: Nessie. So sánh với: Polaris, Lakekeeper, Unity Catalog, Hive](../images/10-tools.vi.png)
+
 ## Kiến thức nền
 
 **Catalog** trả lời một câu hỏi: "bản hiện hành của bảng này nằm ở đâu?". Mỗi lần Iceberg ghi, nó tạo một file metadata mới. Trong kho có thể có hàng chục file như vậy, và phải có nơi chỉ ra file nào đang đúng.
 
-```
-Spark hỏi "lake.shop.orders ở đâu?"
-   -> Nessie trả lời "file metadata số 7"
-      -> file số 7 liệt kê các file Parquet
-         -> Spark đọc đúng những file đó trong MinIO
-```
+![Spark hỏi Nessie, Nessie chỉ tới file metadata hiện hành, file này liệt kê các file Parquet](../images/10-catalog.vi.svg)
 
 Giống như thư viện: MinIO là các kệ sách, Iceberg là mục lục của từng cuốn, còn catalog là quầy tra cứu cho biết cuốn nào ở kệ nào.
+
+<img src="../images/photo-card-catalog.jpg" width="480" alt="Tủ phiếu tra cứu ở thư viện: trong ngăn không có sách, chỉ có chỉ dẫn sách nằm ở đâu.">
+
+*Tủ phiếu tra cứu ở thư viện: trong ngăn không có sách, chỉ có chỉ dẫn sách nằm ở đâu. Ảnh: [dfulmer](https://www.flickr.com/photos/28376044@N00/4350618884), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), đã thu nhỏ.*
 
 **Nessie** thêm ý tưởng của Git. Mỗi thay đổi là một commit có thể xem lại. Bạn có thể tạo nhánh để thử thay đổi, kiểm tra xong mới gộp vào `main`, trong khi người đọc `main` không bị ảnh hưởng.
 
@@ -30,6 +31,12 @@ Giống như thư viện: MinIO là các kệ sách, Iceberg là mục lục c�
 **Dễ nhầm:** catalog này dành cho *máy* (Spark tìm file). Danh mục dữ liệu ở [ADR 13](../13-metadata-catalog/README.vi.md) dành cho *người* (tìm bảng, đọc ý nghĩa).
 
 **Thử ngay:** sau `make cold` và `archive_orders`, mở http://localhost:19120 và xem lịch sử commit của nhánh `main`.
+
+### Trong lab
+
+![Lịch sử commit của nhánh main trong Nessie](../../screenshots/nessie.png)
+
+*Lịch sử commit của nhánh main trong Nessie.*
 
 ## Bối cảnh
 

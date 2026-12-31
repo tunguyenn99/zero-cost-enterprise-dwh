@@ -4,6 +4,8 @@
 
 **Trạng thái:** Đã chọn · **Công cụ:** Apache Iceberg 1.7
 
+![Đã chọn: Iceberg. So sánh với: Delta Lake, Hudi, Parquet](../images/08-tools.vi.png)
+
 ## Kiến thức nền
 
 **Dữ liệu nóng và lạnh:** đơn tuần này được xem liên tục (nóng), đơn từ nửa năm trước hiếm khi được mở (lạnh). Dữ liệu lạnh thường được cất ở nơi lưu trữ rẻ hơn, như cất đồ ít dùng vào kho.
@@ -19,7 +21,9 @@ Bảng (Iceberg)       "bảng orders gồm file 1, 2, 3; bản hiện hành là
 - **Định dạng file** như Parquet quy định dữ liệu nằm trong *một* file ra sao.
 - **Định dạng bảng** như Iceberg quy định *những file nào* hợp thành một bảng, tại từng thời điểm.
 
-Thiếu lớp bảng thì sao? Giả sử job đang thay 10 file mà hỏng ở file thứ 6. Người đọc sẽ thấy 6 file mới lẫn 4 file cũ. Với Iceberg, người đọc vẫn thấy bản cũ cho tới khi bản mới ghi xong, rồi chuyển sang trong một bước.
+Thiếu lớp bảng thì sao? Giả sử job đang thay 10 file mà hỏng ở file thứ 6. Người đọc sẽ thấy 5 file mới lẫn 5 file cũ. Với Iceberg, người đọc vẫn thấy bản cũ cho tới khi bản mới ghi xong, rồi chuyển sang trong một bước.
+
+![Ghi đè file thuần mà lỗi sẽ để lại lẫn lộn. Với Iceberg, người đọc vẫn ở bản hoàn chỉnh gần nhất](../images/08-atomic.vi.svg)
 
 | Thuật ngữ | Nghĩa dễ hiểu |
 |---|---|
@@ -31,6 +35,12 @@ Thiếu lớp bảng thì sao? Giả sử job đang thay 10 file mà hỏng ở 
 | Schema evolution | Thêm, đổi cột mà không phải ghi lại toàn bộ dữ liệu |
 
 **Thử ngay:** xem ảnh [file dữ liệu](../../screenshots/minio-data.png) và [file metadata](../../screenshots/minio.png) của cùng một bảng. Dữ liệu là lớp Parquet, metadata là lớp Iceberg.
+
+### Trong lab
+
+![Các file dữ liệu Parquet của bảng trong MinIO](../../screenshots/minio-data.png)
+
+*Các file dữ liệu Parquet của bảng trong MinIO.*
 
 ## Bối cảnh
 

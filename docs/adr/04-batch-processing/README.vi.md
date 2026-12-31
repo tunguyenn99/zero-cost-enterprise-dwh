@@ -4,11 +4,19 @@
 
 **Trạng thái:** Đã chọn · **Công cụ:** Apache Spark 3.5 (chế độ local)
 
+![Đã chọn: Spark. So sánh với: Polars, DuckDB, Trino, Flink, Python](../images/04-tools.vi.png)
+
 ## Kiến thức nền
 
 **Xử lý theo lô (batch)** là gom dữ liệu lại rồi xử lý một lượt theo lịch, giống giặt đồ: gom đủ một mẻ rồi mới giặt. Cách này đơn giản và dễ chạy lại khi lỗi, đổi lại dữ liệu không tức thì.
 
+<img src="../images/photo-laundromat.jpg" width="480" alt="Xử lý theo lô giống giặt đồ: đợi đủ một mẻ rồi giặt cả mẻ.">
+
+*Xử lý theo lô giống giặt đồ: đợi đủ một mẻ rồi giặt cả mẻ. Ảnh: [rick](https://www.flickr.com/photos/35034361412@N01/2285688554), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), đã thu nhỏ.*
+
 **Spark** là công cụ xử lý dữ liệu lớn. Ý tưởng chính là chia để trị: cắt dữ liệu thành nhiều phần, nhiều máy (hoặc nhiều nhân CPU) cùng làm, rồi gộp kết quả. Lab chạy Spark trên một máy với hai luồng, nhưng cùng cách viết đó dùng được trên cụm nhiều máy.
+
+![Spark chia bảng thành nhiều phần, xử lý song song rồi gộp kết quả](../images/04-split-work.vi.svg)
 
 Một job batch thường có ba bước, gọi là **ETL**:
 
@@ -29,6 +37,12 @@ Nếu nạp dữ liệu thô vào kho trước rồi mới biến đổi bên tr
 | Full load / incremental | Chép lại cả bảng / chỉ chép phần mới |
 
 **Thử ngay:** chạy `make batch`, mở Airflow ở http://localhost:18080, bật và chạy `products_hourly`, rồi đọc log của task `spark_load`.
+
+### Trong lab
+
+![Job products_hourly đã chạy xong trong Spark History Server](../../screenshots/spark.png)
+
+*Job products_hourly đã chạy xong trong Spark History Server.*
 
 ## Bối cảnh
 

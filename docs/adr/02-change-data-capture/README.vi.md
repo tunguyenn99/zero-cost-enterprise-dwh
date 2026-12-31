@@ -4,6 +4,8 @@
 
 **Trạng thái:** Đã chọn, chủ ý giữ hai luồng · **Công cụ:** Flink CDC, Debezium
 
+![Đã chọn: Flink CDC, Debezium. So sánh với: Airbyte](../images/02-tools.vi.png)
+
 ## Kiến thức nền
 
 **Ingestion (thu nạp dữ liệu)** là việc đưa dữ liệu từ hệ thống nguồn vào kho phân tích. Hãy hình dung như chở hàng từ nhiều cửa hàng về kho trung tâm. Có hai cách chở:
@@ -13,17 +15,15 @@
 | **Batch** (theo lô) | Cứ một khoảng thời gian chở một chuyến lớn | Dữ liệu ít đổi, trễ một giờ vẫn ổn | Sản phẩm, mỗi giờ một lần |
 | **Streaming** (theo luồng) | Có gì mới là chở ngay | Cần số liệu gần như tức thì | Đơn hàng |
 
+![Batch gom thay đổi rồi chuyển theo lịch, streaming chuyển từng thay đổi ngay](../images/02-batch-streaming.vi.svg)
+
 **CDC (Change Data Capture, bắt thay đổi dữ liệu)** là một cách làm streaming: chỉ lấy *những gì vừa thay đổi*, thay vì chép lại cả bảng. Giống như thay vì photo lại cả cuốn sổ mỗi ngày, bạn chỉ chép những dòng vừa được thêm, sửa hoặc xóa.
 
 CDC biết có thay đổi nhờ đọc nhật ký của database. PostgreSQL luôn ghi mọi thay đổi vào nhật ký **WAL** để phục hồi khi gặp sự cố. CDC đọc chính nhật ký đó, nên không phải truy vấn liên tục vào bảng và thấy được cả lệnh xóa.
 
 Hành trình của đơn 1001:
 
-```
-1. Khách đặt đơn    -> INSERT 1001, pending    -> sự kiện "c" (create)
-2. Khách trả tiền   -> UPDATE 1001, paid       -> sự kiện "u" (update)
-3. Đơn bị xóa       -> DELETE 1001             -> sự kiện "d" (delete)
-```
+![Mỗi dòng nhật ký thành một sự kiện CDC và thay đổi một dòng trong kho](../images/02-cdc.vi.svg)
 
 Mỗi sự kiện của Debezium có phần `before` (trước khi đổi) và `after` (sau khi đổi). Bên nhận dựa vào đó để thêm, sửa hoặc xóa dòng 1001 trong kho.
 
@@ -36,6 +36,16 @@ Mỗi sự kiện của Debezium có phần `before` (trước khi đổi) và `
 | Độ trễ (lag) | Khoảng cách giữa lúc nguồn đổi và lúc kho nhận được |
 
 **Thử ngay:** sau `make demo`, chạy `make flink`, chờ một chút rồi chạy `make cdc-test`. Bài kiểm thử tạo một đơn, đổi trạng thái, xóa đơn, và kiểm tra Doris nhận đủ cả ba bước.
+
+### Trong lab
+
+![Luồng A: job Flink đưa đơn hàng liên tục vào Doris](../../screenshots/flink.png)
+
+*Luồng A: job Flink đưa đơn hàng liên tục vào Doris.*
+
+![Luồng B: connector Debezium trong Kafka UI](../../screenshots/debezium.png)
+
+*Luồng B: connector Debezium trong Kafka UI.*
 
 ## Bối cảnh
 

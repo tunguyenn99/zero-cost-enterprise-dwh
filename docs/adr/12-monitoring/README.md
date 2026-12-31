@@ -4,9 +4,15 @@
 
 **Status:** Accepted · **Tools:** Prometheus 3.17, Grafana 13.0
 
+![Chosen: Prometheus, Grafana. Compared with: VictoriaMetrics, Zabbix, Datadog](../images/12-tools.en.png)
+
 ## The basics
 
 **Monitoring** means measuring all the time to know whether a system is healthy. It is like a car's dashboard: you learn that fuel is low before the car stops.
+
+<img src="../images/photo-fuel-gauge.jpg" width="480" alt="The warning light comes on before the car stops. A good alert does the same.">
+
+*The warning light comes on before the car stops. A good alert does the same. Photo: [chrismetcalfTV](https://www.flickr.com/photos/73207064@N00/185202451), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), resized.*
 
 With data, there are two kinds of health to measure:
 
@@ -37,6 +43,12 @@ metrics.py offers numbers  <-- Prometheus collects them every 30 seconds and sto
 Alert rules have a waiting time (10 minutes in the example) because CDC is always slightly behind. An alarm for a single missing order would ring constantly, and people would learn to ignore it.
 
 **Try it:** run `make monitoring` and open Grafana at http://localhost:13000. Run `make stop-cdc`, wait a few minutes and watch Bronze fall behind the source.
+
+### In the lab
+
+![The operations dashboard in Grafana](../../screenshots/grafana.png)
+
+*The operations dashboard in Grafana.*
 
 ## Context
 

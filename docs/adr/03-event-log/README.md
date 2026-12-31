@@ -4,16 +4,15 @@
 
 **Status:** Accepted, version upgrade needed · **Tools:** Apache Kafka 3.9, Python consumer
 
+![Chosen: Kafka, Consumer. Compared with: Redpanda, Pulsar, NATS](../images/03-tools.en.png)
+
 ## The basics
 
 **Kafka is an event log**: a notebook where you only write at the end and never erase. Senders write events into it, and receivers read at their own speed.
 
 Why put something in the middle? If the source sent events straight to the warehouse while it was down for maintenance, those events would be lost. With Kafka in between, they wait in the notebook until the warehouse is back. Several readers can also share one notebook: the warehouse, an email system, a fraud check.
 
-```
-PostgreSQL -> Debezium -> [ Kafka topic: shop.public.orders ] -> consumer -> Doris
-              (producer)    0   1   2   3   4   5 ...              has read up to 3
-```
+![A Kafka topic is a numbered list. Writers add at the end and each reader keeps its own position](../images/03-log.en.svg)
 
 | Term | In plain words |
 |---|---|
@@ -28,6 +27,12 @@ PostgreSQL -> Debezium -> [ Kafka topic: shop.public.orders ] -> consumer -> Dor
 The consumer in this lab writes to Doris **first** and saves its offset afterwards. If it crashes in between, it reads some events again. That is harmless, because writing order 1001 twice still leaves one order 1001. An action that gives the same result however often you repeat it is called **idempotent**, and data work depends on it.
 
 **Try it:** run `make kafka`, open Kafka UI at http://localhost:18082, go to the topic `shop.public.orders`, open a message and find `before`, `after` and `op`.
+
+### In the lab
+
+![Change events for orders in Kafka UI. Each line has its own offset](../../screenshots/kafka-messages.png)
+
+*Change events for orders in Kafka UI. Each line has its own offset.*
 
 ## Context
 
