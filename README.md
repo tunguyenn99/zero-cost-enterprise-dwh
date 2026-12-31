@@ -1,25 +1,54 @@
-# Kho dữ liệu bán lẻ chạy cục bộ
+# Retail data warehouse on one machine
 
-Lab tạo giao dịch thương mại điện tử bằng Faker, đồng bộ về Apache Doris và tính doanh thu theo ngày, ngành hàng. Dữ liệu mẫu ban đầu gồm 200 khách hàng, 100 sản phẩm, 1.000 đơn trong 180 ngày. Tồn kho thay đổi độc lập với đơn hàng.
+**English** · [Tiếng Việt](README.vi.md)
 
-[15 ảnh chụp trực tiếp từ các giao diện](docs/screenshots/README.md) · [Bảo mật và vận hành](SECURITY.md)
+This lab generates e-commerce transactions with Faker, syncs them to Apache Doris, transforms them with dbt and shows the results in Superset. The sample holds 2,000 customers, 100 products and 15,000 orders over 180 days. The data is simulated, with growth, weekend peaks, 9/9 to 12/12 sale days, best sellers and repeat buyers.
 
-```mermaid
-flowchart LR
-    PG[(PostgreSQL)] --> F[Flink CDC] --> B
-    PG --> K[Debezium + Kafka] --> B
-    M[(MySQL)] --> S[Airflow + Spark] --> B
-    subgraph Doris
-      B[Bronze] -->|dbt| V[Silver] -->|dbt| G[Gold]
-    end
-    B -->|Spark| I[Iceberg on MinIO]
-    N[Nessie] --- I
-    G --> BI[Superset / Power BI]
-```
+![Architecture: Faker, PostgreSQL and MySQL, ingestion through Flink, Kafka or Spark, Apache Doris with dbt, then Superset and Power BI](docs/architecture/architecture.en.gif)
 
-## Chạy lần đầu
+Solid lines are data. Dashed lines are Airflow scheduling. [SVG version](docs/architecture/architecture.en.svg) · [Screenshots](docs/screenshots/README.md) · [Security and operations (Vietnamese)](SECURITY.md)
 
-Dùng Linux x86-64, Docker Compose v2.24+, Python 3.12, uv, GNU Make và curl. Lần đầu cần Internet để tải image, thư viện và JAR. Máy 8 GB nên chạy từng nhóm dịch vụ. Các lệnh bên dưới chạy từ thư mục gốc.
+## The tools and what they do
+
+| Tool | What it is for | Role in this lab |
+|---|---|---|
+| Faker | Generates fake data | Creates customers, products, orders and a steady stream of changes |
+| PostgreSQL | Transactional database | Source of orders and customers, publishes changes through its WAL |
+| MySQL | Transactional database | Source of products and stock, standing in for an ERP system |
+| Flink CDC | Stream processing | Path A: reads PostgreSQL changes and writes straight to Doris |
+| Debezium | Change data capture | Path B: turns PostgreSQL changes into Kafka events |
+| Kafka | Event log | Path B: keeps events so the consumer can resume after a failure |
+| Spark | Batch processing | Copies products from MySQL, archives old orders to Iceberg |
+| Airflow | Scheduling | Runs and retries the Spark jobs |
+| Apache Doris | Analytical warehouse | Holds the Bronze, Silver and Gold layers |
+| dbt | SQL transformation | Builds Silver and Gold, with tests and lineage docs |
+| Iceberg | Table format | Cold-storage table with snapshots over Parquet files |
+| MinIO | S3-compatible object storage | Holds the Iceberg files |
+| Nessie | Versioned catalog | Records the current Iceberg tables in Git-like commits |
+| Superset | Web BI | Three-tab sales dashboard |
+| Power BI | Desktop BI | Reads Gold through Power Query |
+| Adminer, Kafka UI | Admin interfaces | Browse source data, topics and connectors |
+| Docker Compose, uv, GitHub Actions | Operations | Run services, lock Python versions, check code on push |
+
+## Data models and reports
+
+| Layer | Model | Question it answers |
+|---|---|---|
+| Silver | `customers`, `products`, `order_details` | Clean data: one spelling per city, price bands, standard statuses |
+| Gold | `daily_sales` | What is daily revenue by category? (Power BI source) |
+| Gold | `sales_by_day` | How much was sold or cancelled, where, and on which weekday? |
+| Gold | `monthly_category` | Which categories grew or shrank against last month? |
+| Gold | `product_performance` | Which products make 80% of revenue, and which are running out? |
+| Gold | `customer_segments` | Who are the best customers, and who is about to leave (RFM)? |
+| Gold | `cohort_retention` | What share of first-time buyers return in each later month? |
+
+![Overview tab of the Superset dashboard](docs/screenshots/superset-overview.png)
+
+The other tabs cover [products](docs/screenshots/superset-products.png) and [customers](docs/screenshots/superset-customers.png). Dashboard labels are in Vietnamese. See [dbt/](dbt/README.md) and [bi/](bi/README.md) for details.
+
+## First run
+
+You need Linux x86-64, Docker Compose v2.24+, Python 3.12, uv, GNU Make and curl. The first run downloads images, libraries and JARs. On an 8 GB machine, run one group of services at a time. Run every command from the repository root.
 
 ```sh
 make demo
@@ -28,22 +57,24 @@ make check
 make status
 ```
 
-`make demo` tạo `.env` và khóa cục bộ, khởi động nguồn và Faker, tạo kho, nạp snapshot hai bảng rồi chạy dbt. Lệnh này **thay dữ liệu Bronze** khi chạy lại. Nó kiểm tra hai bảng tạm trước khi thay từng bảng. Việc thay hai bảng không phải một giao dịch chung. Dừng CDC và Airflow trước khi nạp lại. Nếu chỉ muốn xem dữ liệu hiện tại, dùng `make check`.
+`make demo` creates `.env` and local credentials, starts the sources and Faker, creates the warehouse, loads a snapshot of three tables and runs dbt. Running it again **replaces the Bronze data**. Staging tables are checked before each swap, but the three swaps are not one transaction. Stop CDC and Airflow before reloading. To look at the current data only, use `make check`.
 
-Doris lưu đơn theo khóa order_id, sản phẩm theo product_id. View silver.order_details ghép hai bảng. gold.daily_sales cộng doanh thu VND của các đơn paid theo ngày đặt. Lệnh kiểm tra đối chiếu số đơn và doanh thu với Bronze.
+`make check` reconciles Gold orders and revenue with Bronze. Customers arrive only through the snapshot, not CDC, and without their names.
 
-## Cấu hình
+If you ran an earlier version with 200 customers, Faker adds the missing customers and order history the next time it starts. Run `make demo` again to load them.
 
-| Nơi lưu | Nội dung | Cách tạo |
+## Configuration
+
+| Location | Contents | Created by |
 |---|---|---|
-| `.env` | Cổng trên máy và image MinIO, không có mật khẩu | `make env` sao chép từ [.env.example](.env.example) |
-| `.local/secrets/` | Mật khẩu và khóa, mỗi tài khoản một file | `make secrets` tạo ngẫu nhiên |
+| `.env` | Host ports and MinIO images, no passwords | `make env`, copied from [.env.example](.env.example) |
+| `.local/secrets/` | Passwords and keys, one file per account | `make secrets`, generated at random |
 
-Cả hai đều bị Git bỏ qua. Sửa `.env` khi trùng cổng, rồi chạy lại lệnh `make` của dịch vụ đó. Mật khẩu không đặt trong `.env` vì biến môi trường hiện ra khi chạy `docker inspect`. Compose mount từng file vào `/run/secrets` của đúng service cần dùng.
+Git ignores both. If a port is taken, edit `.env` and rerun the `make` command for that service. Passwords stay out of `.env` because environment variables are visible in `docker inspect`. Compose mounts each file into `/run/secrets` of only the services that need it.
 
-## Chạy từng luồng
+## Running each pipeline
 
-Sau demo, chọn một luồng CDC tại một thời điểm. Flink chạy SQL Client local chung network namespace với Doris do backend quảng bá địa chỉ loopback.
+After the demo, run one CDC path at a time. Flink runs a local SQL Client in the same network namespace as Doris, because the Doris backend advertises a loopback address.
 
 ```sh
 make flink
@@ -55,60 +86,62 @@ make cdc-test
 make stop-cdc
 ```
 
-Chờ connector khởi động trước khi kiểm thử. Test tạo một đơn có ID âm, chờ Doris nhận trạng thái paid, đổi thành cancelled rồi xóa và kiểm tra. Mỗi connector giữ một replication slot riêng. Nếu bỏ lỡ sự kiện xóa trong lúc chuyển luồng, dừng các luồng rồi nạp lại snapshot.
+Wait for the connector to start before testing. The test creates an order with a negative ID, waits for Doris to receive it as paid, changes it to cancelled, then deletes it. Each connector keeps its own replication slot. If a delete was missed while switching paths, stop both and reload the snapshot.
 
-| Lệnh | Chức năng |
+| Command | What it does |
 |---|---|
-| `make sources` | Bật PostgreSQL, MySQL và Faker |
-| `make warehouse` | Khởi tạo schema, bảng và phân quyền Doris |
-| `make models` | Chạy dbt build |
-| `make docs` | Tạo dbt Docs trong dbt/target |
-| `make cold` | Bật MinIO, tạo bucket archive, cấp quyền cho Spark và bật Nessie |
-| `make batch` | Kiểm tra checksum JAR, chạy Airflow và Spark local |
-| `make bi` | Bật Superset và cấu hình kết nối chỉ đọc |
-| `make dashboard` | Tạo dashboard lần đầu trong Superset |
-| `make adminer` | Bật giao diện quản lý hai nguồn |
-| `make stop` | Dừng riêng lab, giữ volume |
+| `make sources` | Starts PostgreSQL, MySQL and Faker |
+| `make warehouse` | Creates Doris schemas, tables and grants |
+| `make models` | Runs dbt build |
+| `make docs` | Generates dbt Docs in dbt/target |
+| `make cold` | Starts MinIO and Nessie, creates the archive bucket and grants Spark access |
+| `make batch` | Verifies JAR checksums, starts Airflow with local Spark |
+| `make bi` | Starts Superset with a read-only connection |
+| `make dashboard` | Creates or refreshes the sales dashboard. Manual edits to that dashboard are overwritten |
+| `make adminer` | Starts the source database browser |
+| `make stop` | Stops the lab and keeps its volumes |
 
-DAG products_hourly đọc MySQL qua JDBC mỗi giờ, upsert sản phẩm vào Bronze. Bật cold storage trước khi trigger archive_orders trong Airflow. DAG này ghi thay thế bảng lake.shop.orders bằng các đơn trên 90 ngày và đọc lại để kiểm tra số dòng. Bản thử giữ dữ liệu nóng, chưa dọn snapshot cũ. Nếu registry không còn cung cấp image MinIO, khai báo MINIO_IMAGE và MC_IMAGE trong `.env` bằng image tương thích mà bạn có quyền sử dụng.
+The products_hourly DAG reads MySQL over JDBC every hour and upserts products into Bronze. Start cold storage before triggering archive_orders in Airflow. That DAG replaces lake.shop.orders with orders older than 90 days, then reads the table back to check the row count. Hot data stays in place and old snapshots are not cleaned up. If the registry no longer serves the MinIO images, set MINIO_IMAGE and MC_IMAGE in `.env` to compatible images you may use.
 
-## Kết nối
+## Connections
 
-Bảng dưới dùng cổng mặc định trong `.env.example`. Mật khẩu nằm trong từng file thuộc `.local/secrets/`. Chỉ xem trên máy cá nhân. PostgreSQL và MySQL trong Adminer dùng tên host nội bộ pg và mysql.
+This table uses the default ports from `.env.example`. Passwords are in the matching files under `.local/secrets/`. In Adminer, use the internal host names pg and mysql.
 
-| Dịch vụ | Địa chỉ trên máy | Tài khoản và file mật khẩu |
+| Service | Address | Account / password file |
 |---|---|---|
-| PostgreSQL shop | 127.0.0.1 cổng 15432 | shop_writer / pg_writer |
-| MySQL erp | 127.0.0.1 cổng 13306 | shop_reader / mysql_reader |
-| [Doris](http://localhost:18030) | MySQL protocol cổng 19030 | shop_bi / doris_bi |
-| [Airflow](http://localhost:18080) | 18080 | admin, file standalone_admin_password.txt bên trong /opt/airflow |
+| PostgreSQL shop | 127.0.0.1 port 15432 | shop_writer / pg_writer |
+| MySQL erp | 127.0.0.1 port 13306 | shop_reader / mysql_reader |
+| [Doris](http://localhost:18030) | MySQL protocol, port 19030 | shop_bi / doris_bi |
+| [Airflow](http://localhost:18080) | 18080 | admin, password in standalone_admin_password.txt under /opt/airflow |
 | [Superset](http://localhost:18088) | 18088 | admin / superset_admin |
 | [MinIO](http://localhost:19001) | 19001 | storageadmin / minio_root |
-| [Nessie](http://localhost:19120) | 19120 | Không xác thực, có quyền ghi catalog |
-| [Adminer](http://localhost:18081) | 18081 | Tài khoản nguồn |
-| [Kafka UI](http://localhost:18082) | 18082 | Chỉ đọc, không xác thực |
+| [Nessie](http://localhost:19120) | 19120 | No authentication, can write to the catalog |
+| [Adminer](http://localhost:18081) | 18081 | Source accounts |
+| [Kafka UI](http://localhost:18082) | 18082 | Read-only, no authentication |
 
-Để xem mật khẩu Airflow tại máy lab, dùng `docker compose exec airflow cat /opt/airflow/standalone_admin_password.txt`. Với Power BI Desktop, dùng MySQL Connector/NET và [Power Query](bi/sales.pq) cùng tài khoản shop_bi. Phần này chưa được kiểm thử trên Windows.
+To read the Airflow password, run `docker compose exec airflow cat /opt/airflow/standalone_admin_password.txt`. In Power BI Desktop, use MySQL Connector/NET and [Power Query](bi/sales.pq) with the shop_bi account. This part has not been tested on Windows.
 
-## Phát triển
+## Development
 
-| Đường dẫn | Trách nhiệm |
+Each folder has its own README.
+
+| Path | Responsibility |
 |---|---|
-| dwh/ | Kết nối, tạo giao dịch, Kafka consumer, nạp snapshot và đối chiếu |
-| infra/ | Script khởi tạo của từng dịch vụ, image Airflow và danh sách checksum JAR |
-| flink/ | SQL CDC và image có kiểm tra checksum connector |
-| dags/ | DAG Airflow và job Spark |
-| dbt/ | Nguồn và mô hình theo tầng bronze, silver, gold, cùng macro và kiểm thử SQL |
-| bi/ | Dashboard Superset và Power Query |
-| tests/ | unit/ chạy độc lập, integration/ cần lab đang chạy (phân quyền và CDC) |
-| tools/ | Tạo thông tin đăng nhập cho lab |
-| docs/screenshots/ | Ảnh UI chụp tại từng giai đoạn |
+| [dwh/](dwh/README.md) | Connections, data generator, Kafka consumer, snapshot loader, reconciliation |
+| [infra/](infra/README.md) | Init scripts per service, Airflow image and JAR checksums |
+| [flink/](flink/README.md) | CDC SQL and an image with checksum-verified connectors |
+| [dags/](dags/README.md) | Airflow DAGs and Spark jobs |
+| [dbt/](dbt/README.md) | Models by layer, macros and SQL tests |
+| [bi/](bi/README.md) | Superset dashboard and Power Query |
+| [tests/](tests/README.md) | unit/ runs alone, integration/ needs a running lab |
+| [tools/](tools/README.md) | Creates the lab credentials |
+| [docs/](docs/README.md) | Architecture diagrams and screenshots |
 
 ```sh
 make setup
 make ci
-# Sau khi kho và nguồn đã chạy
+# Once the warehouse and sources are running
 make permissions
 ```
 
-CI kiểm tra Ruff, pytest, Docker Compose và dbt parse. Kiểm thử phân quyền cần database đang chạy. Dùng `uv lock` khi thay dependency, review và commit cả pyproject.toml lẫn uv.lock.
+CI runs Ruff, pytest, Docker Compose validation and dbt parse. The permission tests need running databases. Use `uv lock` when changing dependencies, and commit both pyproject.toml and uv.lock.
