@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, needs v6.0.3+ for SHA-256 repositories
         with:
           persist-credentials: false
       - run: pipx install uv==0.9.30
@@ -25,7 +25,7 @@ jobs:
     concurrency:
       group: deploy-metadata
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, needs v6.0.3+ for SHA-256 repositories
         with:
           persist-credentials: false
       - run: pipx install uv==0.9.30
