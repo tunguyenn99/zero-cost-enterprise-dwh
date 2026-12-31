@@ -4,6 +4,33 @@
 
 **Trạng thái:** Đã chọn · **Công cụ:** Project Nessie 0.102
 
+## Kiến thức nền
+
+**Catalog** trả lời một câu hỏi: "bản hiện hành của bảng này nằm ở đâu?". Mỗi lần Iceberg ghi, nó tạo một file metadata mới. Trong kho có thể có hàng chục file như vậy, và phải có nơi chỉ ra file nào đang đúng.
+
+```
+Spark hỏi "lake.shop.orders ở đâu?"
+   -> Nessie trả lời "file metadata số 7"
+      -> file số 7 liệt kê các file Parquet
+         -> Spark đọc đúng những file đó trong MinIO
+```
+
+Giống như thư viện: MinIO là các kệ sách, Iceberg là mục lục của từng cuốn, còn catalog là quầy tra cứu cho biết cuốn nào ở kệ nào.
+
+**Nessie** thêm ý tưởng của Git. Mỗi thay đổi là một commit có thể xem lại. Bạn có thể tạo nhánh để thử thay đổi, kiểm tra xong mới gộp vào `main`, trong khi người đọc `main` không bị ảnh hưởng.
+
+| Thuật ngữ | Nghĩa dễ hiểu |
+|---|---|
+| Namespace | Nhóm các bảng, ở đây là `shop` |
+| Commit | Một lần thay đổi được ghi lại |
+| Branch / tag | Nhánh làm việc riêng / nhãn gắn vào một thời điểm |
+| Iceberg REST | Chuẩn chung để công cụ nói chuyện với catalog qua HTTP |
+| Phân quyền (access control) | Quy định ai được đọc hoặc sửa bảng nào |
+
+**Dễ nhầm:** catalog này dành cho *máy* (Spark tìm file). Danh mục dữ liệu ở [ADR 13](../13-metadata-catalog/README.vi.md) dành cho *người* (tìm bảng, đọc ý nghĩa).
+
+**Thử ngay:** sau `make cold` và `archive_orders`, mở http://localhost:19120 và xem lịch sử commit của nhánh `main`.
+
 ## Bối cảnh
 
 Iceberg cần catalog để ghi lại phiên bản hiện hành của từng bảng. Đây là catalog kỹ thuật, khác với danh mục dữ liệu cho người dùng ([ADR 13](../13-metadata-catalog/README.vi.md)).

@@ -4,6 +4,35 @@
 
 **Trạng thái:** Đã chọn, cần thay Kafka UI · **Công cụ:** Docker Compose, uv, GitHub Actions, Adminer, Kafka UI
 
+## Kiến thức nền
+
+Hồ sơ này gồm những thứ giúp project chạy được và giữ được chất lượng, dù không trực tiếp xử lý dữ liệu.
+
+**Container** đóng gói một phần mềm cùng mọi thứ nó cần, như một hộp cơm đủ món: mang đi đâu cũng ăn được. Nhờ vậy bạn không phải tự cài PostgreSQL, Kafka hay Doris. **Docker Compose** mô tả nhiều container trong một file và bật chúng cùng nhau.
+
+**Khóa thư viện:** nếu project chỉ ghi "cần pandas", máy bạn có thể cài bản khác máy tôi và lỗi chỉ xảy ra ở một nơi. File khóa (`uv.lock`) ghi đúng từng phiên bản để mọi máy giống nhau.
+
+**CI/CD** là kiểm tra và phát hành tự động:
+
+```
+bạn push mã -> CI: kiểm tra định dạng, chạy test, kiểm tra cấu hình
+                 |-- lỗi -> dừng, báo đỏ
+                 `-- đạt, và là nhánh main -> CD: deploy metadata lên OpenMetadata
+```
+
+| Thuật ngữ | Nghĩa dễ hiểu |
+|---|---|
+| Image / container | Bản đóng gói / một bản đang chạy từ gói đó |
+| Volume | Nơi giữ dữ liệu khi container bị tạo lại |
+| Port | Cổng để truy cập dịch vụ, ví dụ 18088 cho Superset |
+| Profile | Nhóm dịch vụ trong Compose, chỉ bật khi cần |
+| `127.0.0.1` | Địa chỉ của chính máy bạn. Mở cổng ở đây thì máy khác không vào được |
+| Lint | Tự động soát lỗi và cách viết mã |
+| Runner | Máy chạy các bước CI |
+| Secret | Thông tin mật như mật khẩu, không được đưa vào Git |
+
+**Thử ngay:** chạy `make status` để xem các container, rồi chạy `make ci`. Đó chính là những bước GitHub chạy mỗi khi bạn push.
+
 ## Bối cảnh
 
 25 dịch vụ trong `compose.yaml` phải khởi động giống nhau trên máy khác, theo từng nhóm vừa với 8 GB. Mỗi lần push đều phải được kiểm tra.

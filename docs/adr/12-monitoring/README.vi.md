@@ -4,6 +4,40 @@
 
 **Trạng thái:** Đã chọn · **Công cụ:** Prometheus 3.17, Grafana 13.0
 
+## Kiến thức nền
+
+**Giám sát (monitoring)** là đo liên tục để biết hệ thống có khỏe không, giống bảng đồng hồ trên xe: bạn biết sắp hết xăng trước khi xe dừng.
+
+Với dữ liệu, có hai loại sức khỏe cần đo:
+
+| Loại | Câu hỏi | Ví dụ trong lab |
+|---|---|---|
+| Hệ thống | Dịch vụ có chạy không, có quá tải không? | Doris có trả lời không |
+| Dữ liệu | Dữ liệu có đủ, đúng, kịp thời không? | Số đơn ở Bronze có bằng ở nguồn không |
+
+Loại thứ hai hay bị quên. Một đường ống có thể "xanh" hết mà số liệu vẫn sai.
+
+Cách hai công cụ phối hợp:
+
+```
+metrics.py đưa ra con số  <-- Prometheus đến lấy mỗi 30 giây và lưu lại
+                                  |-- kiểm tra luật cảnh báo
+                                  `-- Grafana hỏi số liệu và vẽ biểu đồ
+```
+
+| Thuật ngữ | Nghĩa dễ hiểu |
+|---|---|
+| Metric | Con số đo theo thời gian, ví dụ `shop_orders` |
+| Label | Nhãn phân biệt, ví dụ `layer="bronze"` hay `layer="source"` |
+| Scrape | Mỗi lần Prometheus đến lấy số liệu |
+| Exporter | Chương trình nhỏ đổi số liệu của dịch vụ khác sang dạng Prometheus đọc được |
+| Alert rule | Điều kiện để báo động, ví dụ "lệch quá 100 đơn trong 10 phút" |
+| Đối chiếu (reconciliation) | So hai nơi để chắc chắn số khớp nhau |
+
+Luật cảnh báo có thời gian chờ (10 phút ở ví dụ trên) vì CDC luôn trễ một chút. Báo động ngay khi lệch một đơn sẽ kêu liên tục và mọi người sẽ bỏ qua nó.
+
+**Thử ngay:** chạy `make monitoring`, mở Grafana ở http://localhost:13000. Chạy `make stop-cdc`, chờ vài phút và xem Bronze tụt dần so với nguồn.
+
 ## Bối cảnh
 
 CDC có thể hỏng mà không báo gì: mọi container vẫn chạy nhưng đơn hàng không tới nữa. Lab phải cho thấy các tầng có còn khớp với nguồn không.

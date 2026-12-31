@@ -4,6 +4,34 @@
 
 **Trạng thái:** Đã chọn · **Công cụ:** dbt Core 1.12, dbt-doris 1.0
 
+## Kiến thức nền
+
+**Biến đổi dữ liệu** là biến dữ liệu thô thành dữ liệu dùng được: sửa cách viết, ghép bảng, tính chỉ số. **dbt** cho phép làm việc đó bằng các file SQL. Bạn chỉ viết câu `SELECT` mô tả kết quả mong muốn, dbt lo tạo bảng hoặc view và chạy đúng thứ tự.
+
+Ví dụ rút gọn từ mô hình `order_details`:
+
+```sql
+select o.order_id, o.amount, lower(trim(o.status)) as status, p.category
+from {{ source('bronze','orders') }} o
+left join {{ ref('products') }} p on o.product_id = p.product_id
+```
+
+- `source(...)` trỏ tới bảng thô.
+- `ref(...)` trỏ tới một mô hình khác. Nhờ `ref`, dbt biết phải tạo `products` trước `order_details`.
+- `lower(trim(...))` đưa " Paid" và "PAID" về cùng một giá trị `paid`.
+
+| Thuật ngữ | Nghĩa dễ hiểu |
+|---|---|
+| Model | Một file SQL, tạo ra một bảng hoặc view |
+| View | Câu truy vấn được lưu lại, mỗi lần đọc sẽ tính lại. Lab dùng view cho mọi mô hình |
+| Table | Kết quả được ghi hẳn xuống đĩa, đọc nhanh nhưng phải làm mới |
+| Test | Kiểm tra tự động, ví dụ "mã đơn không được trùng" |
+| Lineage | Sơ đồ cho biết bảng nào được tạo từ bảng nào |
+| Manifest | File dbt sinh ra, mô tả toàn bộ dự án |
+| Data mart | Bảng làm sẵn cho một nhu cầu, như các bảng Gold |
+
+**Thử ngay:** mở [order_details.sql](../../../dbt/models/silver/order_details.sql), rồi chạy `make models` và đọc danh sách mô hình, kiểm thử theo thứ tự dbt đã chạy.
+
 ## Bối cảnh
 
 Bảng Bronze thô phải thành bảng Silver sạch và báo cáo Gold, có kiểm thử, tài liệu và thứ tự phụ thuộc rõ ràng.

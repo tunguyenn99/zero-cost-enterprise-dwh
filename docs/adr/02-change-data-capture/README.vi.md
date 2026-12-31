@@ -4,6 +4,39 @@
 
 **Trạng thái:** Đã chọn, chủ ý giữ hai luồng · **Công cụ:** Flink CDC, Debezium
 
+## Kiến thức nền
+
+**Ingestion (thu nạp dữ liệu)** là việc đưa dữ liệu từ hệ thống nguồn vào kho phân tích. Hãy hình dung như chở hàng từ nhiều cửa hàng về kho trung tâm. Có hai cách chở:
+
+| Cách | Hoạt động | Hợp khi | Trong lab |
+|---|---|---|---|
+| **Batch** (theo lô) | Cứ một khoảng thời gian chở một chuyến lớn | Dữ liệu ít đổi, trễ một giờ vẫn ổn | Sản phẩm, mỗi giờ một lần |
+| **Streaming** (theo luồng) | Có gì mới là chở ngay | Cần số liệu gần như tức thì | Đơn hàng |
+
+**CDC (Change Data Capture, bắt thay đổi dữ liệu)** là một cách làm streaming: chỉ lấy *những gì vừa thay đổi*, thay vì chép lại cả bảng. Giống như thay vì photo lại cả cuốn sổ mỗi ngày, bạn chỉ chép những dòng vừa được thêm, sửa hoặc xóa.
+
+CDC biết có thay đổi nhờ đọc nhật ký của database. PostgreSQL luôn ghi mọi thay đổi vào nhật ký **WAL** để phục hồi khi gặp sự cố. CDC đọc chính nhật ký đó, nên không phải truy vấn liên tục vào bảng và thấy được cả lệnh xóa.
+
+Hành trình của đơn 1001:
+
+```
+1. Khách đặt đơn    -> INSERT 1001, pending    -> sự kiện "c" (create)
+2. Khách trả tiền   -> UPDATE 1001, paid       -> sự kiện "u" (update)
+3. Đơn bị xóa       -> DELETE 1001             -> sự kiện "d" (delete)
+```
+
+Mỗi sự kiện của Debezium có phần `before` (trước khi đổi) và `after` (sau khi đổi). Bên nhận dựa vào đó để thêm, sửa hoặc xóa dòng 1001 trong kho.
+
+| Thuật ngữ | Nghĩa dễ hiểu |
+|---|---|
+| Snapshot | Bản chép toàn bộ bảng tại một thời điểm, thường làm một lần đầu tiên trước khi CDC chạy tiếp |
+| Publication | Danh sách bảng mà PostgreSQL cho phép phát thay đổi ra ngoài |
+| Replication slot | Cái đánh dấu trang: PostgreSQL nhớ bên đọc đã đọc tới đâu và giữ lại phần chưa đọc |
+| Upsert | Có rồi thì cập nhật, chưa có thì thêm mới |
+| Độ trễ (lag) | Khoảng cách giữa lúc nguồn đổi và lúc kho nhận được |
+
+**Thử ngay:** sau `make demo`, chạy `make flink`, chờ một chút rồi chạy `make cdc-test`. Bài kiểm thử tạo một đơn, đổi trạng thái, xóa đơn, và kiểm tra Doris nhận đủ cả ba bước.
+
 ## Bối cảnh
 
 Đơn mới, đơn sửa và đơn xóa phải tới Doris mà không quét lại cả bảng. Mỗi thời điểm chỉ chạy một luồng.

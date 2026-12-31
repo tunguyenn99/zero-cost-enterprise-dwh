@@ -4,6 +4,33 @@
 
 **Status:** Accepted · **Tools:** Project Nessie 0.102
 
+## The basics
+
+A **catalog** answers one question: "where is the current version of this table?". Every time Iceberg writes, it creates a new metadata file. Storage may hold dozens of them, so something has to say which one is right.
+
+```
+Spark asks "where is lake.shop.orders?"
+   -> Nessie answers "metadata file number 7"
+      -> file 7 lists the Parquet files
+         -> Spark reads exactly those files from MinIO
+```
+
+It is like a library: MinIO is the shelves, Iceberg is each book's table of contents, and the catalog is the desk that knows which book is on which shelf.
+
+**Nessie** adds ideas from Git. Every change is a commit you can look back at. You can create a branch, try a change, check it and only then merge it into `main`, while people reading `main` notice nothing.
+
+| Term | In plain words |
+|---|---|
+| Namespace | A group of tables, here `shop` |
+| Commit | One recorded change |
+| Branch / tag | A separate line of work / a label on one moment |
+| Iceberg REST | A common standard for talking to a catalog over HTTP |
+| Access control | Rules for who may read or change which table |
+
+**Easy to confuse:** this catalog is for *machines* (Spark finding files). The data catalog in [record 13](../13-metadata-catalog/README.md) is for *people* (finding tables and their meaning).
+
+**Try it:** after `make cold` and `archive_orders`, open http://localhost:19120 and look at the commit history of the `main` branch.
+
 ## Context
 
 Iceberg needs a catalog that records which version of a table is current. A technical catalog like this is different from a data catalog for people ([record 13](../13-metadata-catalog/README.md)).

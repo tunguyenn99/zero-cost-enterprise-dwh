@@ -4,6 +4,34 @@
 
 **Status:** Accepted · **Tools:** dbt Core 1.12, dbt-doris 1.0
 
+## The basics
+
+**Transformation** turns raw data into useful data: tidy the spelling, join tables, calculate numbers. **dbt** lets you do this with SQL files. You write a `SELECT` that describes the result you want, and dbt creates the table or view and runs everything in the right order.
+
+A shortened example from the `order_details` model:
+
+```sql
+select o.order_id, o.amount, lower(trim(o.status)) as status, p.category
+from {{ source('bronze','orders') }} o
+left join {{ ref('products') }} p on o.product_id = p.product_id
+```
+
+- `source(...)` points to a raw table.
+- `ref(...)` points to another model. This is how dbt knows that `products` must be built before `order_details`.
+- `lower(trim(...))` turns " Paid" and "PAID" into the same value, `paid`.
+
+| Term | In plain words |
+|---|---|
+| Model | One SQL file that produces one table or view |
+| View | A saved query, calculated again on every read. This lab uses views for all models |
+| Table | A result written to disk: quick to read, but it must be refreshed |
+| Test | An automatic check, such as "order numbers must not repeat" |
+| Lineage | A map of which table is built from which |
+| Manifest | A file dbt generates that describes the whole project |
+| Data mart | A table prepared for one need, like the Gold tables |
+
+**Try it:** open [order_details.sql](../../../dbt/models/silver/order_details.sql), then run `make models` and read the list of models and tests in the order dbt ran them.
+
 ## Context
 
 Raw Bronze tables must become clean Silver tables and Gold reports, with tests, documentation and a visible order of dependencies.

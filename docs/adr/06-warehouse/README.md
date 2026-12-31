@@ -4,6 +4,37 @@
 
 **Status:** Accepted · **Tools:** Apache Doris 4.1
 
+## The basics
+
+A **data warehouse** is a database made for analysis that brings data from several sources together. Here, orders from PostgreSQL meet products from MySQL. Only then can you answer "which category sells best?".
+
+| | OLTP (PostgreSQL, MySQL) | OLAP (Doris) |
+|---|---|---|
+| Used by | The shop application | Reports and analysis |
+| Typical question | "What is the status of order 1001?" | "What is monthly revenue by category?" |
+| Reads each time | A few rows, many columns | Very many rows, a few columns |
+| Storage | By row | By column |
+
+**Column storage** is why analytical databases are fast. To add up revenue, the machine reads only the `amount` column and skips the rest. Values in one column also resemble each other, so they compress better.
+
+The lab divides the warehouse into three layers, known as the **medallion architecture**:
+
+| Layer | Like | Example |
+|---|---|---|
+| **Bronze** | Ingredients as delivered | Orders exactly as in the source |
+| **Silver** | Washed and cut | Statuses written one way, with product and city names joined in |
+| **Gold** | The finished dish | Daily revenue, customer groups |
+
+Keeping raw Bronze means Silver and Gold can be rebuilt when a formula turns out to be wrong, without going back to the source.
+
+| Term | In plain words |
+|---|---|
+| Unique Key | A Doris table type that keeps one row per key. Writing order 1001 again replaces the old row |
+| Merge-on-write | Duplicates are resolved while writing, so reading has no extra work |
+| FE / BE | The two parts of Doris: FE receives SQL and plans, BE stores and computes |
+
+**Try it:** after `make demo`, run `make check` to compare Gold revenue with Bronze. If the two match, no money was lost along the way.
+
 ## Context
 
 The warehouse receives a stream of inserts, updates and deletes, and serves dashboards at the same time. BI tools and dbt must connect easily.

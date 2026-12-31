@@ -4,6 +4,35 @@
 
 **Status:** Accepted, Kafka UI replacement needed · **Tools:** Docker Compose, uv, GitHub Actions, Adminer, Kafka UI
 
+## The basics
+
+This record covers the things that keep the project running and in good shape, although they do not process data themselves.
+
+A **container** packs software together with everything it needs, like a lunch box that is ready to eat anywhere. You do not have to install PostgreSQL, Kafka or Doris yourself. **Docker Compose** describes many containers in one file and starts them together.
+
+**Locking packages:** if a project only says "needs pandas", your machine may install a different version from mine, and an error may appear on only one of them. A lock file (`uv.lock`) records exact versions so every machine is the same.
+
+**CI/CD** is automatic checking and releasing:
+
+```
+you push code -> CI: check formatting, run tests, check configuration
+                   |-- failure -> stop, show red
+                   `-- success, and the branch is main -> CD: deploy metadata to OpenMetadata
+```
+
+| Term | In plain words |
+|---|---|
+| Image / container | The package / a running copy of it |
+| Volume | Where data is kept when a container is recreated |
+| Port | The number used to reach a service, such as 18088 for Superset |
+| Profile | A group of services in Compose, started only when needed |
+| `127.0.0.1` | Your own machine's address. Ports opened here cannot be reached from other machines |
+| Lint | Automatic checks for mistakes and code style |
+| Runner | The machine that runs the CI steps |
+| Secret | Private information such as a password, which must not go into Git |
+
+**Try it:** run `make status` to see the containers, then `make ci`. Those are the same checks GitHub runs on every push.
+
 ## Context
 
 The 25 services in `compose.yaml` must start the same way on another computer, in groups that fit in 8 GB. Every push must be checked.

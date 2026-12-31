@@ -4,6 +4,31 @@
 
 **Status:** Accepted · **Tools:** Apache Superset 4.1, Power BI Desktop
 
+## The basics
+
+**BI (business intelligence)** turns data into charts and reports that help people decide. It is the end of the pipeline, where users finally see the result.
+
+A good dashboard starts from a question, not from a chart:
+
+| Question | Suitable chart | Gold table |
+|---|---|---|
+| How does revenue change over time? | Line | `sales_by_day` |
+| Which category is the largest? | Bar | `monthly_category` |
+| Do customers come back? | Heatmap | `cohort_retention` |
+
+The BI tool does not own the report data. When you open a dashboard, Superset sends SQL to Doris and draws the answer (it may reuse a recently saved result). That is why numbers should be calculated in Gold: every report shares one formula, and two reports never show two different revenues.
+
+| Term | In plain words |
+|---|---|
+| Metric | The number you measure, such as revenue |
+| Dimension | How you split that number: by day, city or category |
+| Dataset | The table or query a chart uses |
+| RFM | Grouping customers by how recently, how often and how much they buy |
+| Cohort | Customers who share a starting point, such as a first purchase in September |
+| Semantic layer | One place to define metrics for every tool |
+
+**Try it:** run `make bi` and `make dashboard`, open http://localhost:18088, filter by one city on the first tab ("Tổng quan", overview) and see which numbers change.
+
 ## Context
 
 Gold tables need a dashboard that anyone running the lab can open, and a route for people who already work in Power BI.

@@ -4,6 +4,37 @@
 
 **Trạng thái:** Đã chọn · **Công cụ:** Apache Doris 4.1
 
+## Kiến thức nền
+
+**Kho dữ liệu (data warehouse)** là database dành riêng cho phân tích, gom dữ liệu từ nhiều nguồn về một chỗ. Ở đây, đơn hàng từ PostgreSQL và sản phẩm từ MySQL gặp nhau, nên mới trả lời được "ngành hàng nào bán chạy nhất?".
+
+| | OLTP (PostgreSQL, MySQL) | OLAP (Doris) |
+|---|---|---|
+| Dùng cho | Ứng dụng bán hàng | Báo cáo, phân tích |
+| Câu hỏi điển hình | "Đơn 1001 ở trạng thái nào?" | "Doanh thu mỗi tháng theo ngành hàng?" |
+| Đọc mỗi lần | Vài dòng, nhiều cột | Rất nhiều dòng, vài cột |
+| Cách lưu | Theo dòng | Theo cột |
+
+**Lưu theo cột** là lí do kho phân tích nhanh. Muốn cộng doanh thu, máy chỉ đọc cột `amount` và bỏ qua các cột khác. Giá trị cùng cột cũng giống nhau hơn nên nén được nhỏ hơn.
+
+Lab chia kho thành ba tầng, gọi là **kiến trúc medallion**:
+
+| Tầng | Giống như | Ví dụ |
+|---|---|---|
+| **Bronze** | Nguyên liệu vừa nhập về | Đơn hàng y như ở nguồn |
+| **Silver** | Nguyên liệu đã rửa, đã cắt | Trạng thái viết thống nhất, ghép thêm tên sản phẩm và thành phố |
+| **Gold** | Món đã nấu xong | Doanh thu theo ngày, nhóm khách hàng |
+
+Giữ Bronze thô giúp làm lại Silver và Gold khi phát hiện công thức sai, không phải lấy lại từ nguồn.
+
+| Thuật ngữ | Nghĩa dễ hiểu |
+|---|---|
+| Unique Key | Kiểu bảng Doris chỉ giữ một dòng cho mỗi khóa. Ghi đơn 1001 lần hai sẽ thay dòng cũ |
+| Merge-on-write | Xử lý trùng ngay khi ghi, nên lúc đọc không phải xử lý nữa |
+| FE / BE | Hai phần của Doris: FE nhận câu SQL và lập kế hoạch, BE lưu và tính toán |
+
+**Thử ngay:** sau `make demo`, chạy `make check` để so doanh thu Gold với Bronze. Nếu hai số bằng nhau, các bước biến đổi không làm rơi đồng nào.
+
 ## Bối cảnh
 
 Kho nhận liên tục lệnh thêm, sửa, xóa và cùng lúc phục vụ dashboard. Công cụ BI và dbt phải kết nối dễ dàng.

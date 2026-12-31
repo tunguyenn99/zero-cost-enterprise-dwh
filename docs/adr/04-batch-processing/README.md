@@ -4,6 +4,32 @@
 
 **Status:** Accepted · **Tools:** Apache Spark 3.5 (local mode)
 
+## The basics
+
+**Batch processing** means collecting data and handling it in one go on a schedule, like doing laundry once you have a full load. It is simple and easy to repeat after a failure. The price is that data is not immediate.
+
+**Spark** is a tool for processing large data. Its main idea is to divide the work: cut the data into parts, let many machines (or CPU cores) work at once, then combine the results. This lab runs Spark on one machine with two threads, but code written this way can also run on a cluster.
+
+A batch job usually has three steps, known as **ETL**:
+
+```
+Extract   -> read the products table from MySQL
+Transform -> keep only the columns that are needed
+Load      -> write to bronze.products in Doris
+```
+
+If raw data is loaded first and transformed inside the warehouse, it is called **ELT**. This lab is mostly ELT: Spark just copies, and dbt does the transforming ([record 07](../07-transformation/README.md)).
+
+| Term | In plain words |
+|---|---|
+| Job | One run of a process from start to finish |
+| DataFrame | A table inside a program, like a spreadsheet split into parts |
+| Partition | One part of the data, handled by one thread |
+| JDBC | The standard way for Java programs to connect to databases |
+| Full load / incremental | Copy the whole table / copy only what is new |
+
+**Try it:** run `make batch`, open Airflow at http://localhost:18080, switch on and run `products_hourly`, then read the log of the `spark_load` task.
+
 ## Context
 
 Two jobs run as batches: copy products from MySQL to Doris every hour, and archive orders older than 90 days to Iceberg.

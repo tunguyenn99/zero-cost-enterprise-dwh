@@ -4,6 +4,31 @@
 
 **Status:** Accepted, version upgrade needed · **Tools:** Apache Kafka 3.9, Python consumer
 
+## The basics
+
+**Kafka is an event log**: a notebook where you only write at the end and never erase. Senders write events into it, and receivers read at their own speed.
+
+Why put something in the middle? If the source sent events straight to the warehouse while it was down for maintenance, those events would be lost. With Kafka in between, they wait in the notebook until the warehouse is back. Several readers can also share one notebook: the warehouse, an email system, a fraud check.
+
+```
+PostgreSQL -> Debezium -> [ Kafka topic: shop.public.orders ] -> consumer -> Doris
+              (producer)    0   1   2   3   4   5 ...              has read up to 3
+```
+
+| Term | In plain words |
+|---|---|
+| Topic | One notebook for one subject, here the changes to `orders` |
+| Producer / consumer | The one who writes / the one who reads |
+| Offset | The number of an event, which shows how far a reader has got |
+| Broker | A Kafka server that holds topics |
+| Partition | A topic split into parts so they can be read in parallel. Order is only guaranteed within one part |
+| Kafka Connect | A framework that runs ready-made connectors such as Debezium |
+| At-least-once | Every event is handled one or more times, so repeats can happen after a failure |
+
+The consumer in this lab writes to Doris **first** and saves its offset afterwards. If it crashes in between, it reads some events again. That is harmless, because writing order 1001 twice still leaves one order 1001. An action that gives the same result however often you repeat it is called **idempotent**, and data work depends on it.
+
+**Try it:** run `make kafka`, open Kafka UI at http://localhost:18082, go to the topic `shop.public.orders`, open a message and find `before`, `after` and `op`.
+
 ## Context
 
 CDC path B needs a place that keeps change events in order and lets a consumer read them again after a failure.

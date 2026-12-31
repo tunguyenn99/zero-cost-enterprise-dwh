@@ -4,6 +4,29 @@
 
 **Trạng thái:** Đã chọn, cần thay thế · **Công cụ:** MinIO (bản tháng 9/2025)
 
+## Kiến thức nền
+
+**Object storage** là cách lưu file qua mạng bằng tên, không phải ổ đĩa gắn vào máy. Nó giống dịch vụ gửi đồ: bạn đưa món đồ và nhận một mã, khi cần thì đưa mã ra lấy.
+
+| | Ổ đĩa thường | Object storage |
+|---|---|---|
+| Truy cập | Đường dẫn trên máy | Gọi qua HTTP |
+| Sửa một phần file | Được | Thường phải ghi lại cả object |
+| Mở rộng | Giới hạn bởi máy | Có thể trải trên nhiều máy |
+| Hợp với | Hệ điều hành, database | File dữ liệu lớn, ảnh, bản sao lưu |
+
+**S3** là dịch vụ object storage của Amazon. Cách gọi của nó phổ biến tới mức nhiều phần mềm khác làm theo, gọi là **tương thích S3**. Nhờ vậy lab dùng MinIO trên máy thay cho S3 thật. Lên đám mây thì phần lớn mã giữ nguyên, chủ yếu đổi địa chỉ và khóa.
+
+| Thuật ngữ | Nghĩa dễ hiểu |
+|---|---|
+| Bucket | Ngăn chứa lớn nhất, ở đây là `archive` |
+| Object | Một file kèm thông tin mô tả |
+| Key | Tên đầy đủ của object. Dấu `/` trông như thư mục nhưng chỉ là một phần của tên |
+| Access key / secret key | Cặp tên đăng nhập và mật khẩu dành cho chương trình |
+| Policy | Luật quy định tài khoản nào được làm gì, ở đâu |
+
+**Thử ngay:** trên máy đã có sẵn image MinIO, chạy `make cold` rồi mở http://localhost:19001 để xem bucket `archive`. Sau khi chạy `archive_orders`, các file Parquet sẽ xuất hiện trong đó.
+
 ## Bối cảnh
 
 File của Iceberg cần nơi lưu trữ tương thích S3, chạy trên một máy và miễn phí.

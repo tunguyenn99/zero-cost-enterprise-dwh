@@ -4,6 +4,22 @@
 
 **Trạng thái:** Đã chọn · **Công cụ:** PostgreSQL 16, MySQL 8.4, Faker
 
+## Kiến thức nền
+
+**Cơ sở dữ liệu nguồn** là nơi ứng dụng ghi dữ liệu hằng ngày. Khi bạn đặt một đơn trên web, ứng dụng thêm một dòng vào bảng `orders`. Dòng đó là điểm khởi đầu của mọi thứ trong project này.
+
+Loại database này gọi là **OLTP** (xử lý giao dịch). Nó giỏi đọc và ghi từng dòng thật nhanh: tạo đơn số 1001, đổi đơn 1001 sang đã thanh toán. Câu hỏi kiểu "doanh thu 6 tháng theo ngành hàng" thì khác: phải quét rất nhiều dòng, và có thể làm chậm web đang bán hàng. Vì vậy người ta chép dữ liệu sang một kho riêng để phân tích ([ADR 06](../06-warehouse/README.vi.md)).
+
+| Thuật ngữ | Nghĩa dễ hiểu |
+|---|---|
+| Bảng, dòng, cột | Như một sheet Excel: mỗi dòng là một đơn, mỗi cột là một thông tin |
+| Khóa chính (primary key) | Cột xác định duy nhất một dòng, ví dụ `order_id` |
+| Giao dịch (transaction) | Nhóm thao tác phải thành công hết hoặc hủy hết |
+| ERP | Phần mềm quản lý nội bộ của công ty: hàng hóa, tồn kho, kế toán |
+| WAL (PostgreSQL), binlog (MySQL) | Nhật ký ghi lại mọi thay đổi. CDC đọc từ đây |
+
+**Thử ngay:** chạy `make sources` và `make adminer`, mở http://localhost:18081, vào bảng `orders` rồi tải lại trang vài lần. Đơn mới xuất hiện vì Faker đang đóng vai khách mua hàng.
+
 ## Bối cảnh
 
 Lab mô phỏng một cửa hàng có hai hệ thống tách biệt: đơn hàng và khách hàng ở một nơi, sản phẩm và tồn kho (ERP) ở nơi khác. Lab cần nguồn có thể bắt thay đổi từ log, và dữ liệu an toàn để công khai.

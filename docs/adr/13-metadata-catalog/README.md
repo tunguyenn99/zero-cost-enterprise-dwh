@@ -4,6 +4,34 @@
 
 **Status:** Accepted · **Tools:** OpenMetadata 2.1
 
+## The basics
+
+**Metadata** is data that describes data. For a book, the text is the data, while the title, author and year are metadata. For the table `customer_segments`, metadata includes column names, data types, what each column means and what the table is built from.
+
+A **data catalog** gathers metadata in one searchable place. It answers questions people ask in every company:
+
+- "Which table should I use for revenue?"
+- "What does the column `is_complete` mean?"
+- "If I change the `orders` table, which reports are affected?"
+
+The last one is answered by **lineage**, the path data takes:
+
+```
+bronze.orders -> silver.order_details -> gold.sales_by_day -> gold.monthly_category
+```
+
+Follow it from left to right to see what a change will affect. Follow it from right to left to find the cause of a wrong number.
+
+| Term | In plain words |
+|---|---|
+| Metadata ingestion | A tool connects to the warehouse, reads the table structure and puts it in the catalog. It does not copy the data inside |
+| Connector | The part that talks to one kind of system, such as Doris or dbt |
+| Owner | The person responsible for a table |
+| Data governance | Rules for who owns data, who may use it and how |
+| Token | A secret string a program (here CI) uses to sign in |
+
+**Try it:** open the [lineage screenshot](../../screenshots/openmetadata.png) and work out which tables `silver.order_details` is built from. If your machine has enough memory, run `make metadata` and explore it yourself.
+
 ## Context
 
 People need to find a table, read what it means and see where it comes from. CI must be able to publish this from the repository.

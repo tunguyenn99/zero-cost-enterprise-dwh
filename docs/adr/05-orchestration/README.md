@@ -4,6 +4,28 @@
 
 **Status:** Accepted, major upgrade needed · **Tools:** Apache Airflow 2.10
 
+## The basics
+
+**Orchestration** decides what runs, when, in which order, and what happens on failure. Musicians play the music, and the conductor tells them when. Airflow is the conductor: it does not process data itself, it calls Spark and dbt.
+
+Why not just use fixed times? Suppose products are copied at 1:00 and the report is built at 1:10. On a day when the copy takes 15 minutes, the report runs on old data and nobody notices. An orchestrator lets you say: "build the report only *after* the copy has finished".
+
+```
+products_hourly  --when done-->  dbt_build  -->  Gold is up to date
+  (retries twice on failure)
+```
+
+| Term | In plain words |
+|---|---|
+| DAG | A diagram of steps with a direction and no loops. Every Airflow workflow is a DAG |
+| Task | One step in a DAG |
+| Schedule | When it runs, for example every hour |
+| Retry | Running again automatically after a failure |
+| Dataset | A signal that "this data was just updated", used to start another DAG |
+| Backfill | Running the job for days that have already passed |
+
+**Try it:** in Airflow, switch on `dbt_build`, then run `products_hourly` by hand. When it finishes, `dbt_build` starts although you did not click it.
+
 ## Context
 
 Something must start the Spark jobs, retry failures and run dbt only after new products arrive.

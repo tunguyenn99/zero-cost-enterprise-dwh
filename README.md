@@ -34,7 +34,7 @@ Solid lines are data. Dashed lines are Airflow scheduling. Dotted lines are moni
 | Docker Compose, uv | Operations | Run services, lock Python versions |
 | GitHub Actions | CI/CD | Checks every push, then deploys metadata to OpenMetadata from `main` |
 
-The reasons for each choice, and a comparison with the alternatives, are in the [architecture decision records](docs/adr/README.md).
+New to data engineering? The basics of each concept, the reasons for each choice and a comparison with the alternatives, are in the [architecture decision records](docs/adr/README.md).
 
 ## Data models and reports
 

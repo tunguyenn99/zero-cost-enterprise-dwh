@@ -4,6 +4,39 @@
 
 **Status:** Accepted, two paths kept on purpose · **Tools:** Flink CDC, Debezium
 
+## The basics
+
+**Ingestion** means bringing data from source systems into the analytical warehouse. Think of moving goods from many shops to one central depot. There are two ways to move them:
+
+| Way | How it works | Good when | In this lab |
+|---|---|---|---|
+| **Batch** | One large trip at fixed times | Data changes slowly and an hour's delay is fine | Products, once an hour |
+| **Streaming** | Each new item leaves at once | Numbers are needed almost immediately | Orders |
+
+**CDC (change data capture)** is a way of streaming that takes only *what has just changed* instead of copying the whole table. Rather than photocopying an entire notebook every day, you copy only the lines that were added, edited or crossed out.
+
+CDC learns about changes from the database's own journal. PostgreSQL always writes every change to its **WAL** so it can recover after a crash. CDC reads that same journal, so it does not have to query the table again and again, and it sees deletes too.
+
+The journey of order 1001:
+
+```
+1. Customer orders      -> INSERT 1001, pending    -> event "c" (create)
+2. Customer pays        -> UPDATE 1001, paid       -> event "u" (update)
+3. The order is deleted -> DELETE 1001             -> event "d" (delete)
+```
+
+Each Debezium event has a `before` part and an `after` part. The receiver uses them to add, change or remove row 1001 in the warehouse.
+
+| Term | In plain words |
+|---|---|
+| Snapshot | A full copy of a table at one moment, usually taken once before CDC takes over |
+| Publication | The list of tables PostgreSQL agrees to send changes for |
+| Replication slot | A bookmark: PostgreSQL remembers how far the reader got and keeps the unread part |
+| Upsert | Update the row if it exists, insert it if it does not |
+| Lag | The gap between a change in the source and its arrival in the warehouse |
+
+**Try it:** after `make demo`, run `make flink`, wait a moment, then run `make cdc-test`. The test creates an order, changes its status, deletes it, and checks that all three steps reach Doris.
+
 ## Context
 
 New, changed and deleted orders must reach Doris without rescanning the whole table. Only one path runs at a time.

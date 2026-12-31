@@ -4,6 +4,28 @@
 
 **Trạng thái:** Đã chọn, cần nâng phiên bản lớn · **Công cụ:** Apache Airflow 2.10
 
+## Kiến thức nền
+
+**Điều phối (orchestration)** là việc quyết định chạy cái gì, khi nào, theo thứ tự nào, và làm gì khi lỗi. Nhạc công chơi nhạc, còn nhạc trưởng ra hiệu khi nào chơi. Airflow là nhạc trưởng: nó không tự xử lý dữ liệu mà gọi Spark và dbt làm.
+
+Vì sao không đặt giờ là xong? Giả sử chép sản phẩm lúc 1:00 và làm báo cáo lúc 1:10. Hôm nào bước chép mất 15 phút, báo cáo sẽ chạy trên dữ liệu cũ mà không ai hay. Công cụ điều phối cho phép nói: "chỉ làm báo cáo *sau khi* chép xong".
+
+```
+products_hourly  --chép xong-->  dbt_build  -->  Gold đã cập nhật
+     (lỗi thì thử lại 2 lần)
+```
+
+| Thuật ngữ | Nghĩa dễ hiểu |
+|---|---|
+| DAG | Sơ đồ các bước, có hướng và không quay vòng. Mỗi quy trình trong Airflow là một DAG |
+| Task | Một bước trong DAG |
+| Schedule | Lịch chạy, ví dụ mỗi giờ |
+| Retry | Tự chạy lại khi lỗi |
+| Dataset | Dấu hiệu "dữ liệu này vừa được cập nhật", dùng để kích hoạt DAG khác |
+| Backfill | Chạy bù cho những ngày đã qua |
+
+**Thử ngay:** trong Airflow, bật `dbt_build`, rồi chạy tay `products_hourly`. Khi nó xong, `dbt_build` tự chạy dù bạn không bấm gì.
+
 ## Bối cảnh
 
 Cần một công cụ khởi động job Spark, thử lại khi lỗi và chỉ chạy dbt sau khi có sản phẩm mới.

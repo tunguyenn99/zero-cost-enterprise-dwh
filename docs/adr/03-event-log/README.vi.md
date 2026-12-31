@@ -4,6 +4,31 @@
 
 **Trạng thái:** Đã chọn, cần nâng phiên bản · **Công cụ:** Apache Kafka 3.9, consumer Python
 
+## Kiến thức nền
+
+**Kafka là một log sự kiện**: một cuốn sổ chỉ viết thêm vào cuối, không tẩy xóa. Bên gửi viết sự kiện vào sổ, bên nhận đọc theo tốc độ của mình.
+
+Vì sao cần đứng giữa? Giả sử nguồn gửi thẳng cho kho mà kho đang tắt để bảo trì, sự kiện sẽ mất. Có Kafka ở giữa, sự kiện nằm chờ trong sổ, kho bật lại thì đọc tiếp. Nhiều bên cũng đọc được cùng một cuốn sổ: kho dữ liệu, hệ thống gửi email, hệ thống chống gian lận.
+
+```
+PostgreSQL -> Debezium -> [ Kafka topic: shop.public.orders ] -> consumer -> Doris
+              (producer)    0   1   2   3   4   5 ...              đã đọc tới 3
+```
+
+| Thuật ngữ | Nghĩa dễ hiểu |
+|---|---|
+| Topic | Một cuốn sổ cho một chủ đề, ở đây là thay đổi của bảng `orders` |
+| Producer / consumer | Bên viết vào sổ / bên đọc sổ |
+| Offset | Số thứ tự của sự kiện, cho biết đã đọc tới đâu |
+| Broker | Máy chủ Kafka giữ các topic |
+| Partition | Topic được chia thành nhiều phần để đọc song song. Thứ tự chỉ được bảo đảm trong từng phần |
+| Kafka Connect | Bộ khung chạy các connector có sẵn, ví dụ Debezium |
+| At-least-once | Mỗi sự kiện được xử lý ít nhất một lần, nên có thể bị lặp khi lỗi |
+
+Consumer của lab ghi vào Doris **trước**, rồi mới lưu offset. Nếu hỏng ở giữa, nó đọc lại vài sự kiện đã ghi. Điều này không gây sai số vì ghi lại đơn 1001 lần nữa vẫn ra đúng một đơn 1001. Tính chất "làm lại nhiều lần vẫn ra một kết quả" gọi là **idempotent**, rất quan trọng khi làm dữ liệu.
+
+**Thử ngay:** chạy `make kafka`, mở Kafka UI ở http://localhost:18082, vào topic `shop.public.orders`, mở một message và tìm phần `before`, `after`, `op`.
+
 ## Bối cảnh
 
 Luồng CDC B cần một nơi giữ sự kiện thay đổi theo đúng thứ tự và cho consumer đọc lại sau khi lỗi.

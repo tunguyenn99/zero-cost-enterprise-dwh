@@ -4,6 +4,40 @@
 
 **Status:** Accepted · **Tools:** Prometheus 3.17, Grafana 13.0
 
+## The basics
+
+**Monitoring** means measuring all the time to know whether a system is healthy. It is like a car's dashboard: you learn that fuel is low before the car stops.
+
+With data, there are two kinds of health to measure:
+
+| Kind | Question | Example in this lab |
+|---|---|---|
+| System | Is the service running, is it overloaded? | Does Doris answer? |
+| Data | Is the data complete, correct and on time? | Does Bronze hold as many orders as the source? |
+
+The second kind is often forgotten. A pipeline can be all green and still deliver wrong numbers.
+
+How the two tools work together:
+
+```
+metrics.py offers numbers  <-- Prometheus collects them every 30 seconds and stores them
+                                   |-- checks the alert rules
+                                   `-- Grafana asks for numbers and draws charts
+```
+
+| Term | In plain words |
+|---|---|
+| Metric | A number measured over time, such as `shop_orders` |
+| Label | A tag that tells numbers apart, such as `layer="bronze"` and `layer="source"` |
+| Scrape | One visit by Prometheus to collect numbers |
+| Exporter | A small program that turns another service's numbers into a form Prometheus reads |
+| Alert rule | A condition for raising an alarm, such as "over 100 orders apart for 10 minutes" |
+| Reconciliation | Comparing two places to be sure the numbers match |
+
+Alert rules have a waiting time (10 minutes in the example) because CDC is always slightly behind. An alarm for a single missing order would ring constantly, and people would learn to ignore it.
+
+**Try it:** run `make monitoring` and open Grafana at http://localhost:13000. Run `make stop-cdc`, wait a few minutes and watch Bronze fall behind the source.
+
 ## Context
 
 CDC can fail quietly: every container is up, yet orders stop arriving. The lab must show whether the layers still match the source.

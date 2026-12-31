@@ -34,7 +34,7 @@ Nét liền là dữ liệu, nét đứt là Airflow điều phối, nét chấm
 | Docker Compose, uv | Vận hành | Chạy dịch vụ, khóa phiên bản Python |
 | GitHub Actions | CI/CD | Kiểm tra mỗi lần push, sau đó deploy metadata lên OpenMetadata từ `main` |
 
-Lí do chọn từng công cụ và so sánh với công cụ tương đương nằm trong [hồ sơ quyết định kiến trúc](docs/adr/README.vi.md).
+Bạn mới học data engineering? Kiến thức nền của từng khái niệm, lí do chọn công cụ và so sánh với công cụ tương đương nằm trong [hồ sơ quyết định kiến trúc](docs/adr/README.vi.md).
 
 ## Mô hình dữ liệu và báo cáo
 

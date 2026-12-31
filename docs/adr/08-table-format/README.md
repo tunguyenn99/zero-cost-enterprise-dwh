@@ -4,6 +4,34 @@
 
 **Status:** Accepted · **Tools:** Apache Iceberg 1.7
 
+## The basics
+
+**Hot and cold data:** this week's orders are read all the time (hot), and orders from half a year ago are rarely opened (cold). Cold data usually moves to cheaper storage, the way seldom-used things go to the attic.
+
+To understand Iceberg, go through the layers:
+
+```
+Table (Iceberg)      "orders consists of files 1, 2, 3; version 7 is current"
+  File (Parquet)     the actual data, stored by column and compressed
+    Storage (MinIO)  the place that holds the files
+```
+
+- A **file format** such as Parquet says how data is arranged inside *one* file.
+- A **table format** such as Iceberg says *which files* make up a table at each moment.
+
+What happens without the table layer? Suppose a job is replacing 10 files and fails at the sixth. Readers would see 6 new files mixed with 4 old ones. With Iceberg, they keep seeing the old version until the new one is complete, then switch in one step.
+
+| Term | In plain words |
+|---|---|
+| Data lake | A cheap, flexible store for files of any kind |
+| Lakehouse | A data lake with warehouse features, made possible by a table format |
+| Snapshot | One version of a table at one moment |
+| Time travel | Reading an older version of a table |
+| Atomic | It succeeds completely or changes nothing |
+| Schema evolution | Adding or changing columns without rewriting all the data |
+
+**Try it:** compare the [data files](../../screenshots/minio-data.png) with the [metadata files](../../screenshots/minio.png) of the same table. The data is the Parquet layer, the metadata is the Iceberg layer.
+
 ## Context
 
 Orders older than 90 days are copied to cheap object storage. The copy must stay readable by other tools and must never be half-written.

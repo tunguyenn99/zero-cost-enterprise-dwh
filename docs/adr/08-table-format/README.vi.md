@@ -4,6 +4,34 @@
 
 **Trạng thái:** Đã chọn · **Công cụ:** Apache Iceberg 1.7
 
+## Kiến thức nền
+
+**Dữ liệu nóng và lạnh:** đơn tuần này được xem liên tục (nóng), đơn từ nửa năm trước hiếm khi được mở (lạnh). Dữ liệu lạnh thường được cất ở nơi lưu trữ rẻ hơn, như cất đồ ít dùng vào kho.
+
+Để hiểu Iceberg, hãy đi từng lớp:
+
+```
+Bảng (Iceberg)       "bảng orders gồm file 1, 2, 3; bản hiện hành là số 7"
+  File (Parquet)     dữ liệu thật, lưu theo cột, đã nén
+    Nơi chứa (MinIO) chỗ đặt các file
+```
+
+- **Định dạng file** như Parquet quy định dữ liệu nằm trong *một* file ra sao.
+- **Định dạng bảng** như Iceberg quy định *những file nào* hợp thành một bảng, tại từng thời điểm.
+
+Thiếu lớp bảng thì sao? Giả sử job đang thay 10 file mà hỏng ở file thứ 6. Người đọc sẽ thấy 6 file mới lẫn 4 file cũ. Với Iceberg, người đọc vẫn thấy bản cũ cho tới khi bản mới ghi xong, rồi chuyển sang trong một bước.
+
+| Thuật ngữ | Nghĩa dễ hiểu |
+|---|---|
+| Data lake | Kho chứa file đủ loại, rẻ và linh hoạt |
+| Lakehouse | Data lake có thêm tính năng của kho dữ liệu, nhờ định dạng bảng |
+| Snapshot | Một phiên bản của bảng tại một thời điểm |
+| Time travel | Đọc lại bảng ở phiên bản cũ |
+| Atomic (nguyên tử) | Thành công trọn vẹn hoặc không có gì thay đổi |
+| Schema evolution | Thêm, đổi cột mà không phải ghi lại toàn bộ dữ liệu |
+
+**Thử ngay:** xem ảnh [file dữ liệu](../../screenshots/minio-data.png) và [file metadata](../../screenshots/minio.png) của cùng một bảng. Dữ liệu là lớp Parquet, metadata là lớp Iceberg.
+
 ## Bối cảnh
 
 Đơn trên 90 ngày được chép sang object storage giá rẻ. Bản chép phải đọc được bằng công cụ khác và không bao giờ ở trạng thái ghi dở.

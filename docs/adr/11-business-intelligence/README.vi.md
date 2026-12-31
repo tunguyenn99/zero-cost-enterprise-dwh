@@ -4,6 +4,31 @@
 
 **Trạng thái:** Đã chọn · **Công cụ:** Apache Superset 4.1, Power BI Desktop
 
+## Kiến thức nền
+
+**BI (Business Intelligence)** là biến dữ liệu thành biểu đồ và báo cáo để ra quyết định. Đây là đoạn cuối của đường ống, nơi người dùng thật sự nhìn thấy kết quả.
+
+Một dashboard tốt bắt đầu từ câu hỏi, không phải từ biểu đồ:
+
+| Câu hỏi | Biểu đồ hợp | Bảng Gold |
+|---|---|---|
+| Doanh thu thay đổi ra sao theo thời gian? | Đường | `sales_by_day` |
+| Ngành hàng nào lớn nhất? | Cột | `monthly_category` |
+| Khách có quay lại không? | Bản đồ nhiệt | `cohort_retention` |
+
+Công cụ BI không giữ dữ liệu của báo cáo. Khi bạn mở dashboard, Superset gửi câu SQL tới Doris rồi vẽ kết quả trả về (có thể dùng lại kết quả vừa lưu tạm). Vì vậy chỉ số nên được tính sẵn ở Gold: mọi báo cáo dùng chung một công thức, không có chuyện hai báo cáo ra hai con số doanh thu.
+
+| Thuật ngữ | Nghĩa dễ hiểu |
+|---|---|
+| Metric (chỉ số) | Con số cần đo, ví dụ doanh thu |
+| Dimension (chiều) | Cách chia con số đó: theo ngày, thành phố, ngành hàng |
+| Dataset | Bảng hoặc câu truy vấn mà biểu đồ dùng |
+| RFM | Chia nhóm khách theo lần mua gần nhất, số lần mua và số tiền |
+| Cohort | Nhóm khách có chung thời điểm bắt đầu, ví dụ cùng mua lần đầu tháng 9 |
+| Semantic layer | Nơi định nghĩa chỉ số một lần cho mọi công cụ dùng chung |
+
+**Thử ngay:** chạy `make bi` và `make dashboard`, mở http://localhost:18088, lọc một thành phố ở tab Tổng quan và xem con số nào thay đổi.
+
 ## Bối cảnh
 
 Các bảng Gold cần một dashboard mà ai chạy lab cũng mở được, và một lối vào cho người đã quen Power BI.

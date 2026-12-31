@@ -4,6 +4,22 @@
 
 **Status:** Accepted · **Tools:** PostgreSQL 16, MySQL 8.4, Faker
 
+## The basics
+
+A **source database** is where an application writes its daily data. When you place an order on a website, the application adds a row to an `orders` table. That row is where everything in this project begins.
+
+This kind of database is called **OLTP** (transaction processing). It is good at reading and writing single rows quickly: create order 1001, mark order 1001 as paid. A question like "revenue by category for the last six months" is different. It scans a great many rows and can slow down the shop itself. That is why the data is copied to a separate warehouse for analysis ([record 06](../06-warehouse/README.md)).
+
+| Term | In plain words |
+|---|---|
+| Table, row, column | Like a spreadsheet: each row is one order, each column one fact about it |
+| Primary key | The column that identifies a row, such as `order_id` |
+| Transaction | A group of actions that all succeed or are all cancelled |
+| ERP | A company's internal software for goods, stock and accounting |
+| WAL (PostgreSQL), binlog (MySQL) | A journal of every change. CDC reads from it |
+
+**Try it:** run `make sources` and `make adminer`, open http://localhost:18081, go to the `orders` table and reload a few times. New orders appear because Faker is playing the customers.
+
 ## Context
 
 The lab imitates a shop with two separate systems: orders and customers in one, products and stock (the ERP) in another. It needs changes that can be captured from the log, and data that is safe to publish.
