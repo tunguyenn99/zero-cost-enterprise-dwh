@@ -6,7 +6,7 @@ Lab tạo giao dịch thương mại điện tử bằng Faker, đồng bộ v�
 
 ![Kiến trúc: Faker, PostgreSQL và MySQL, thu nạp qua Flink, Kafka hoặc Spark, Apache Doris với dbt, rồi Superset và Power BI](docs/architecture/architecture.vi.gif)
 
-Nét liền là dữ liệu, nét đứt là Airflow điều phối. [Bản SVG](docs/architecture/architecture.vi.svg) · [Ảnh các giao diện](docs/screenshots/README.md) · [Bảo mật và vận hành](SECURITY.md)
+Nét liền là dữ liệu, nét đứt là Airflow điều phối, nét chấm là giám sát, metadata và công cụ xem. [Bản SVG](docs/architecture/architecture.vi.svg) · [Ảnh các giao diện](docs/screenshots/README.md) · [Bảo mật và vận hành](SECURITY.md)
 
 ## Các công cụ và vai trò
 

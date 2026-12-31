@@ -6,7 +6,7 @@ This lab generates e-commerce transactions with Faker, syncs them to Apache Dori
 
 ![Architecture: Faker, PostgreSQL and MySQL, ingestion through Flink, Kafka or Spark, Apache Doris with dbt, then Superset and Power BI](docs/architecture/architecture.en.gif)
 
-Solid lines are data. Dashed lines are Airflow scheduling. [SVG version](docs/architecture/architecture.en.svg) · [Screenshots](docs/screenshots/README.md) · [Security and operations (Vietnamese)](SECURITY.md)
+Solid lines are data. Dashed lines are Airflow scheduling. Dotted lines are monitoring, metadata and viewers. [SVG version](docs/architecture/architecture.en.svg) · [Screenshots](docs/screenshots/README.md) · [Security and operations (Vietnamese)](SECURITY.md)
 
 ## The tools and what they do
 
