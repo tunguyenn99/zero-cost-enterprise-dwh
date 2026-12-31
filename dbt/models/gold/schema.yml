@@ -1,0 +1,7 @@
+version: 2
+models:
+  - name: daily_sales
+    description: "Số đơn đã thanh toán, sản lượng và doanh thu VND theo ngày đặt và ngành hàng."
+    columns:
+      - name: revenue_vnd
+        data_tests: [not_null]
