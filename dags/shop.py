@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
 
 from airflow import DAG
+from airflow.datasets import Dataset
 from airflow.operators.python import PythonOperator
 
 
@@ -111,5 +112,6 @@ for name, cold, schedule in [("products_hourly", False, "@hourly"), ("archive_or
             op_kwargs={"cold": cold},
             retries=2,
             retry_delay=timedelta(minutes=1),
+            outlets=[] if cold else [Dataset("doris://bronze/products")],
         )
     globals()[name] = dag
