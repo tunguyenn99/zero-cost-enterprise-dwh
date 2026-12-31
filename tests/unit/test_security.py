@@ -1,10 +1,11 @@
 import re
 from pathlib import Path
 
+import pytest
 import yaml
 
 from dwh.connections import endpoint
-from tools.init_secrets import NAMES, initialize
+from tools.init_secrets import ADDED, CORE, NAMES, initialize
 
 
 def test_generated_credentials_are_unique_private_and_stable(tmp_path):
@@ -45,3 +46,22 @@ def test_local_port_override(monkeypatch):
     monkeypatch.delenv("MYSQL_PORT", raising=False)
     assert endpoint("pg", 5432, 15432)["port"] == 25432
     assert endpoint("mysql", 3306, 13306)["port"] == 13306
+
+
+def test_existing_lab_receives_new_credentials_without_changing_old_ones(tmp_path):
+    root = tmp_path / "secrets"
+    initialize(root)
+    for name in ADDED:
+        (root / name).unlink()
+    before = {name: (root / name).read_bytes() for name in CORE}
+    initialize(root, volumes={"pg", "doris_fe"})
+    assert before == {name: (root / name).read_bytes() for name in CORE}
+    assert {p.name for p in root.iterdir()} == set(NAMES)
+
+
+def test_lost_credential_is_not_replaced_when_its_data_exists(tmp_path):
+    root = tmp_path / "secrets"
+    initialize(root)
+    (root / "grafana_admin").unlink()
+    with pytest.raises(ValueError):
+        initialize(root, volumes={"grafana_data"})

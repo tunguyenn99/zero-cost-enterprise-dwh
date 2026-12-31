@@ -7,6 +7,7 @@ import pytest
 
 from dwh.consumer import changes
 from dwh.generator import CATEGORY_DEMAND, history
+from dwh.metrics import render
 from dwh.warehouse import stage
 
 
@@ -64,3 +65,11 @@ def test_history_is_complete_ordered_and_priced():
         assert 1 <= customer <= 40
         assert amount == products[product][0] * qty
         assert status in ("paid", "cancelled")
+
+
+def test_metrics_use_prometheus_text_format():
+    text = render(
+        [("shop_orders", {"layer": "source"}, 7), ("shop_layer_up", {"layer": "gold"}, 0)]
+    )
+    assert 'shop_orders{layer="source"} 7\n' in text
+    assert 'shop_layer_up{layer="gold"} 0\n' in text
