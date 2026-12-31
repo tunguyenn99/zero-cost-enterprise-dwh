@@ -12,6 +12,9 @@ Lab chỉ dành cho máy cá nhân và dữ liệu giả. Không kết nối tr�
 
 - `.env` chỉ chứa cổng và tên image. Không đặt mật khẩu vào `.env` hoặc `.env.example`. Unit test kiểm tra file mẫu khớp với các biến trong compose.yaml.
 
+- OpenMetadata đi kèm mật khẩu admin, khóa ký JWT và khóa Fernet công khai trong mã nguồn. Lab thay cả ba. Mật khẩu admin mặc định chỉ tồn tại trong vài giây ở lần khởi động đầu, trước khi `make openmetadata` thay nó. Trong lúc đó cổng chỉ mở trên 127.0.0.1.
+- Token `OMD_TOKEN` cho phép ghi metadata. Đặt trong environment `openmetadata` của GitHub, giới hạn cho nhánh main. Không gắn self-hosted runner vào repo public.
+
 ## Ranh giới truy cập
 
 | Tác vụ | Quyền được cấp |
@@ -22,9 +25,12 @@ Lab chỉ dành cho máy cá nhân và dữ liệu giả. Không kết nối tr�
 | Spark | MySQL shop_reader đọc products. Doris shop_batch nạp sản phẩm, đọc đơn. spark-writer thao tác object trong archive/warehouse |
 | dbt | shop_dbt đọc Bronze, tạo và thay đổi mô hình trong Silver và Gold |
 | BI | shop_bi chỉ đọc Gold |
+| Airflow | Ngoài quyền của Spark, còn giữ khóa shop_dbt để chạy dbt_build |
+| Giám sát | PostgreSQL shop_monitor chỉ đọc orders. Doris shop_monitor chỉ đọc bronze.orders và gold.daily_sales |
+| OpenMetadata | shop_catalog chỉ đọc Bronze, Silver, Gold. CI chỉ giữ token của ingestion bot, không có tài khoản database |
 | Khởi tạo | Công cụ bootstrap và snapshot trên máy chủ dùng Doris root cho DDL. Không chạy các lệnh này trong job thường ngày |
 
-Các cổng đã publish chỉ bind 127.0.0.1. Mọi container chạy với no-new-privileges. Cổng Nessie không có xác thực, nên bất kỳ tiến trình nào trên máy cũng có thể sửa catalog khi dịch vụ đang bật. Mạng nội bộ vẫn dùng chung giữa các container. Kafka, Kafka Connect, Kafka UI và Nessie chưa được bảo vệ bởi TLS hoặc xác thực đầy đủ. Lần khởi tạo đầu tiên của Doris dùng tài khoản mặc định của image cho tới khi script đặt mật khẩu và kiểm tra health thành công. Không chạy container không tin cậy trong mạng của lab.
+Các cổng đã publish chỉ bind 127.0.0.1. Mọi container chạy với no-new-privileges. Cổng Nessie không có xác thực, nên bất kỳ tiến trình nào trên máy cũng có thể sửa catalog khi dịch vụ đang bật. Mạng nội bộ vẫn dùng chung giữa các container. Kafka, Kafka Connect, Kafka UI, Prometheus và Nessie chưa được bảo vệ bởi TLS hoặc xác thực đầy đủ. Lần khởi tạo đầu tiên của Doris dùng tài khoản mặc định của image cho tới khi script đặt mật khẩu và kiểm tra health thành công. Không chạy container không tin cậy trong mạng của lab.
 
 ## Kiểm tra và phục hồi
 

@@ -13,6 +13,8 @@ Captured in Chrome while running one group of services at a time. The data is si
 | Warehouse | [Doris Playground](doris.png) | A query on gold.daily_sales |
 | Transformation | [Lineage](dbt.png) · [Gold model](dbt-lineage.png) | dbt Docs: full lineage and the customer_segments page |
 | Storage | [Nessie](nessie.png) · [Parquet](minio-data.png) · [Metadata](minio.png) | Commit history of the main branch, and the table files in MinIO |
+| Monitoring | [Grafana](grafana.png) | CDC lag, layer reconciliation and component status |
+| Catalog | [OpenMetadata](openmetadata.png) | Lineage of silver.order_details |
 | BI | [Overview](superset-overview.png) · [Products](superset-products.png) · [Customers](superset-customers.png) | The three dashboard tabs |
 
 # Ảnh giao diện
@@ -28,4 +30,6 @@ Captured in Chrome while running one group of services at a time. The data is si
 | Kho dữ liệu | [Doris Playground](doris.png) | Truy vấn trên gold.daily_sales |
 | Biến đổi | [Lineage](dbt.png) · [Mô hình Gold](dbt-lineage.png) | dbt Docs: toàn bộ lineage và trang customer_segments |
 | Lưu trữ | [Nessie](nessie.png) · [Parquet](minio-data.png) · [Metadata](minio.png) | Lịch sử commit của nhánh main và các file của bảng trong MinIO |
+| Giám sát | [Grafana](grafana.png) | Độ trễ CDC, độ khớp các tầng và trạng thái thành phần |
+| Danh mục | [OpenMetadata](openmetadata.png) | Lineage của silver.order_details |
 | BI | [Tổng quan](superset-overview.png) · [Sản phẩm](superset-products.png) · [Khách hàng](superset-customers.png) | Ba tab của dashboard |

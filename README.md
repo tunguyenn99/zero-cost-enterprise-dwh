@@ -19,7 +19,7 @@ Solid lines are data. Dashed lines are Airflow scheduling. [SVG version](docs/ar
 | Debezium | Change data capture | Path B: turns PostgreSQL changes into Kafka events |
 | Kafka | Event log | Path B: keeps events so the consumer can resume after a failure |
 | Spark | Batch processing | Copies products from MySQL, archives old orders to Iceberg |
-| Airflow | Scheduling | Runs and retries the Spark jobs |
+| Airflow | Scheduling | Runs and retries the Spark jobs, then rebuilds and tests the dbt models |
 | Apache Doris | Analytical warehouse | Holds the Bronze, Silver and Gold layers |
 | dbt | SQL transformation | Builds Silver and Gold, with tests and lineage docs |
 | Iceberg | Table format | Cold-storage table with snapshots over Parquet files |
@@ -27,8 +27,12 @@ Solid lines are data. Dashed lines are Airflow scheduling. [SVG version](docs/ar
 | Nessie | Versioned catalog | Records the current Iceberg tables in Git-like commits |
 | Superset | Web BI | Three-tab sales dashboard |
 | Power BI | Desktop BI | Reads Gold through Power Query |
+| Prometheus | Metrics and alert rules | Collects row counts, revenue, replication and Kafka lag every 30 seconds |
+| Grafana | Monitoring dashboards | Shows whether CDC keeps up and whether the layers agree |
+| OpenMetadata | Data catalog | Explains each table and shows lineage from Bronze to Gold |
 | Adminer, Kafka UI | Admin interfaces | Browse source data, topics and connectors |
-| Docker Compose, uv, GitHub Actions | Operations | Run services, lock Python versions, check code on push |
+| Docker Compose, uv | Operations | Run services, lock Python versions |
+| GitHub Actions | CI/CD | Checks every push, then deploys metadata to OpenMetadata from `main` |
 
 ## Data models and reports
 
@@ -98,10 +102,13 @@ Wait for the connector to start before testing. The test creates an order with a
 | `make batch` | Verifies JAR checksums, starts Airflow with local Spark |
 | `make bi` | Starts Superset with a read-only connection |
 | `make dashboard` | Creates or refreshes the sales dashboard. Manual edits to that dashboard are overwritten |
+| `make monitoring` | Starts Prometheus and Grafana |
+| `make openmetadata` | Starts OpenMetadata. Needs about 2.5 GB of memory |
+| `make metadata` | Deploys table structure, descriptions and lineage to OpenMetadata |
 | `make adminer` | Starts the source database browser |
 | `make stop` | Stops the lab and keeps its volumes |
 
-The products_hourly DAG reads MySQL over JDBC every hour and upserts products into Bronze. Start cold storage before triggering archive_orders in Airflow. That DAG replaces lake.shop.orders with orders older than 90 days, then reads the table back to check the row count. Hot data stays in place and old snapshots are not cleaned up. If the registry no longer serves the MinIO images, set MINIO_IMAGE and MC_IMAGE in `.env` to compatible images you may use.
+The products_hourly DAG reads MySQL over JDBC every hour and upserts products into Bronze. The dbt_build DAG runs after each successful load. Start cold storage before triggering archive_orders in Airflow. That DAG replaces lake.shop.orders with orders older than 90 days, then reads the table back to check the row count. Hot data stays in place and old snapshots are not cleaned up. If the registry no longer serves the MinIO images, set MINIO_IMAGE and MC_IMAGE in `.env` to compatible images you may use.
 
 ## Connections
 
@@ -116,6 +123,9 @@ This table uses the default ports from `.env.example`. Passwords are in the matc
 | [Superset](http://localhost:18088) | 18088 | admin / superset_admin |
 | [MinIO](http://localhost:19001) | 19001 | storageadmin / minio_root |
 | [Nessie](http://localhost:19120) | 19120 | No authentication, can write to the catalog |
+| [Grafana](http://localhost:13000) | 13000 | admin / grafana_admin |
+| [Prometheus](http://localhost:19090) | 19090 | No authentication |
+| [OpenMetadata](http://localhost:18585) | 18585 | admin@open-metadata.org / omd_admin |
 | [Adminer](http://localhost:18081) | 18081 | Source accounts |
 | [Kafka UI](http://localhost:18082) | 18082 | Read-only, no authentication |
 
@@ -133,6 +143,7 @@ Each folder has its own README.
 | [dags/](dags/README.md) | Airflow DAGs and Spark jobs |
 | [dbt/](dbt/README.md) | Models by layer, macros and SQL tests |
 | [bi/](bi/README.md) | Superset dashboard and Power Query |
+| [openmetadata/](openmetadata/README.md) | Metadata ingestion, used by the lab and CI |
 | [tests/](tests/README.md) | unit/ runs alone, integration/ needs a running lab |
 | [tools/](tools/README.md) | Creates the lab credentials |
 | [docs/](docs/README.md) | Architecture diagrams and screenshots |
@@ -144,4 +155,4 @@ make ci
 make permissions
 ```
 
-CI runs Ruff, pytest, Docker Compose validation and dbt parse. The permission tests need running databases. Use `uv lock` when changing dependencies, and commit both pyproject.toml and uv.lock.
+CI runs Ruff, pytest, Docker Compose validation and dbt parse. On `main`, a second job deploys dbt descriptions and lineage to OpenMetadata. It is skipped until you set `OMD_HOST` and `OMD_TOKEN`, as described in [openmetadata/](openmetadata/README.md). The permission tests need running databases. Use `uv lock` when changing dependencies, and commit both pyproject.toml and uv.lock.

@@ -19,7 +19,7 @@ Nét liền là dữ liệu, nét đứt là Airflow điều phối. [Bản SVG]
 | Debezium | Bắt thay đổi dữ liệu | Luồng B: chuyển thay đổi của PostgreSQL thành sự kiện Kafka |
 | Kafka | Hàng đợi sự kiện | Luồng B: giữ sự kiện để consumer đọc lại được khi lỗi |
 | Spark | Xử lý theo lô | Chép sản phẩm từ MySQL, lưu trữ đơn cũ sang Iceberg |
-| Airflow | Lập lịch | Chạy và thử lại các job Spark |
+| Airflow | Lập lịch | Chạy và thử lại các job Spark, sau đó tạo lại và kiểm thử mô hình dbt |
 | Apache Doris | Kho dữ liệu phân tích | Chứa ba tầng Bronze, Silver, Gold |
 | dbt | Biến đổi bằng SQL | Tạo mô hình Silver, Gold, kiểm thử và tài liệu lineage |
 | Iceberg | Định dạng bảng | Bảng lưu trữ lạnh có snapshot trên file Parquet |
@@ -27,8 +27,12 @@ Nét liền là dữ liệu, nét đứt là Airflow điều phối. [Bản SVG]
 | Nessie | Catalog có phiên bản | Ghi lại bảng Iceberg nào hợp lệ, theo commit như Git |
 | Superset | BI trên web | Dashboard bán hàng 3 tab |
 | Power BI | BI trên máy tính | Đọc Gold qua Power Query |
+| Prometheus | Thu số liệu và luật cảnh báo | Lấy số dòng, doanh thu, độ trễ replication và Kafka mỗi 30 giây |
+| Grafana | Dashboard giám sát | Cho biết CDC có theo kịp không và các tầng có khớp nhau không |
+| OpenMetadata | Danh mục dữ liệu | Giải thích từng bảng và hiển thị lineage từ Bronze tới Gold |
 | Adminer, Kafka UI | Giao diện quản trị | Xem dữ liệu nguồn, topic và connector |
-| Docker Compose, uv, GitHub Actions | Vận hành | Chạy dịch vụ, khóa phiên bản Python, kiểm tra mã khi push |
+| Docker Compose, uv | Vận hành | Chạy dịch vụ, khóa phiên bản Python |
+| GitHub Actions | CI/CD | Kiểm tra mỗi lần push, sau đó deploy metadata lên OpenMetadata từ `main` |
 
 ## Mô hình dữ liệu và báo cáo
 
@@ -98,10 +102,13 @@ Chờ connector khởi động trước khi kiểm thử. Test tạo một đơn
 | `make batch` | Kiểm tra checksum JAR, chạy Airflow và Spark local |
 | `make bi` | Bật Superset và cấu hình kết nối chỉ đọc |
 | `make dashboard` | Tạo hoặc cập nhật dashboard Phân tích bán hàng. Chỉnh sửa tay trên dashboard này sẽ bị ghi đè |
+| `make monitoring` | Bật Prometheus và Grafana |
+| `make openmetadata` | Bật OpenMetadata. Cần khoảng 2,5 GB bộ nhớ |
+| `make metadata` | Deploy cấu trúc bảng, mô tả và lineage lên OpenMetadata |
 | `make adminer` | Bật giao diện quản lý hai nguồn |
 | `make stop` | Dừng riêng lab, giữ volume |
 
-DAG products_hourly đọc MySQL qua JDBC mỗi giờ, upsert sản phẩm vào Bronze. Bật cold storage trước khi trigger archive_orders trong Airflow. DAG này ghi thay thế bảng lake.shop.orders bằng các đơn trên 90 ngày và đọc lại để kiểm tra số dòng. Bản thử giữ dữ liệu nóng, chưa dọn snapshot cũ. Nếu registry không còn cung cấp image MinIO, khai báo MINIO_IMAGE và MC_IMAGE trong `.env` bằng image tương thích mà bạn có quyền sử dụng.
+DAG products_hourly đọc MySQL qua JDBC mỗi giờ, upsert sản phẩm vào Bronze. DAG dbt_build chạy sau mỗi lần nạp thành công. Bật cold storage trước khi trigger archive_orders trong Airflow. DAG này ghi thay thế bảng lake.shop.orders bằng các đơn trên 90 ngày và đọc lại để kiểm tra số dòng. Bản thử giữ dữ liệu nóng, chưa dọn snapshot cũ. Nếu registry không còn cung cấp image MinIO, khai báo MINIO_IMAGE và MC_IMAGE trong `.env` bằng image tương thích mà bạn có quyền sử dụng.
 
 ## Kết nối
 
@@ -116,6 +123,9 @@ Bảng dưới dùng cổng mặc định trong `.env.example`. Mật khẩu n�
 | [Superset](http://localhost:18088) | 18088 | admin / superset_admin |
 | [MinIO](http://localhost:19001) | 19001 | storageadmin / minio_root |
 | [Nessie](http://localhost:19120) | 19120 | Không xác thực, có quyền ghi catalog |
+| [Grafana](http://localhost:13000) | 13000 | admin / grafana_admin |
+| [Prometheus](http://localhost:19090) | 19090 | Không xác thực |
+| [OpenMetadata](http://localhost:18585) | 18585 | admin@open-metadata.org / omd_admin |
 | [Adminer](http://localhost:18081) | 18081 | Tài khoản nguồn |
 | [Kafka UI](http://localhost:18082) | 18082 | Chỉ đọc, không xác thực |
 
@@ -133,6 +143,7 @@ Mỗi thư mục có README riêng.
 | [dags/](dags/README.md) | DAG Airflow và job Spark |
 | [dbt/](dbt/README.md) | Mô hình theo tầng, macro và kiểm thử SQL |
 | [bi/](bi/README.md) | Dashboard Superset và Power Query |
+| [openmetadata/](openmetadata/README.md) | Nạp metadata, dùng chung cho lab và CI |
 | [tests/](tests/README.md) | unit/ chạy độc lập, integration/ cần lab đang chạy |
 | [tools/](tools/README.md) | Tạo thông tin đăng nhập cho lab |
 | [docs/](docs/README.md) | Sơ đồ kiến trúc và ảnh giao diện |
@@ -144,4 +155,4 @@ make ci
 make permissions
 ```
 
-CI kiểm tra Ruff, pytest, Docker Compose và dbt parse. Kiểm thử phân quyền cần database đang chạy. Dùng `uv lock` khi thay dependency, review và commit cả pyproject.toml lẫn uv.lock.
+CI kiểm tra Ruff, pytest, Docker Compose và dbt parse. Trên `main`, job thứ hai deploy mô tả và lineage của dbt lên OpenMetadata. Job được bỏ qua cho tới khi bạn đặt `OMD_HOST` và `OMD_TOKEN`, xem [openmetadata/](openmetadata/README.md). Kiểm thử phân quyền cần database đang chạy. Dùng `uv lock` khi thay dependency, review và commit cả pyproject.toml lẫn uv.lock.
