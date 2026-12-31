@@ -1,15 +1,9 @@
 # Documentation
 
-[Tiếng Việt](#tài-liệu)
+**English** · [Tiếng Việt](README.vi.md)
 
 | Path | Contents |
 |---|---|
+| [adr/](adr/README.md) | Beginner guide to each concept, and why each tool was chosen over its alternatives |
 | [architecture/](architecture/README.md) | Architecture diagram in English and Vietnamese |
 | [screenshots/](screenshots/README.md) | Screenshots of each interface |
-
-# Tài liệu
-
-| Đường dẫn | Nội dung |
-|---|---|
-| [architecture/](architecture/README.md) | Sơ đồ kiến trúc tiếng Anh và tiếng Việt |
-| [screenshots/](screenshots/README.md) | Ảnh chụp từng giao diện |

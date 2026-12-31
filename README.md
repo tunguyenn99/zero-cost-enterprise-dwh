@@ -34,6 +34,8 @@ Solid lines are data. Dashed lines are Airflow scheduling. Dotted lines are moni
 | Docker Compose, uv | Operations | Run services, lock Python versions |
 | GitHub Actions | CI/CD | Checks every push, then deploys metadata to OpenMetadata from `main` |
 
+New to data engineering? The basics of each concept, the reasons for each choice and a comparison with the alternatives, are in the [architecture decision records](docs/adr/README.md).
+
 ## Data models and reports
 
 | Layer | Model | Question it answers |
@@ -108,7 +110,7 @@ Wait for the connector to start before testing. The test creates an order with a
 | `make adminer` | Starts the source database browser |
 | `make stop` | Stops the lab and keeps its volumes |
 
-The products_hourly DAG reads MySQL over JDBC every hour and upserts products into Bronze. The dbt_build DAG runs after each successful load. Start cold storage before triggering archive_orders in Airflow. That DAG replaces lake.shop.orders with orders older than 90 days, then reads the table back to check the row count. Hot data stays in place and old snapshots are not cleaned up. If the registry no longer serves the MinIO images, set MINIO_IMAGE and MC_IMAGE in `.env` to compatible images you may use.
+The products_hourly DAG reads MySQL over JDBC every hour and upserts products into Bronze. The dbt_build DAG runs after each successful load. Start cold storage before triggering archive_orders in Airflow. That DAG replaces lake.shop.orders with orders older than 90 days, then reads the table back to check the row count. Hot data stays in place and old snapshots are not cleaned up. As of 31 December 2026, Docker Hub no longer serves the default MinIO images, so a new machine must set MINIO_IMAGE and MC_IMAGE in `.env` to compatible images you may use. See [ADR 09](docs/adr/09-object-storage/README.md).
 
 ## Connections
 
@@ -146,7 +148,7 @@ Each folder has its own README.
 | [openmetadata/](openmetadata/README.md) | Metadata ingestion, used by the lab and CI |
 | [tests/](tests/README.md) | unit/ runs alone, integration/ needs a running lab |
 | [tools/](tools/README.md) | Creates the lab credentials |
-| [docs/](docs/README.md) | Architecture diagrams and screenshots |
+| [docs/](docs/README.md) | Architecture diagrams, decision records (ADR) and screenshots |
 
 ```sh
 make setup

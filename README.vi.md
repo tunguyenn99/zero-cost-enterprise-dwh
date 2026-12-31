@@ -6,7 +6,7 @@ Lab tạo giao dịch thương mại điện tử bằng Faker, đồng bộ v�
 
 ![Kiến trúc: Faker, PostgreSQL và MySQL, thu nạp qua Flink, Kafka hoặc Spark, Apache Doris với dbt, rồi Superset và Power BI](docs/architecture/architecture.vi.gif)
 
-Nét liền là dữ liệu, nét đứt là Airflow điều phối, nét chấm là giám sát, metadata và công cụ xem. [Bản SVG](docs/architecture/architecture.vi.svg) · [Ảnh các giao diện](docs/screenshots/README.md) · [Bảo mật và vận hành](SECURITY.md)
+Nét liền là dữ liệu, nét đứt là Airflow điều phối, nét chấm là giám sát, metadata và công cụ xem. [Bản SVG](docs/architecture/architecture.vi.svg) · [Ảnh các giao diện](docs/screenshots/README.vi.md) · [Bảo mật và vận hành](SECURITY.md)
 
 ## Các công cụ và vai trò
 
@@ -34,6 +34,8 @@ Nét liền là dữ liệu, nét đứt là Airflow điều phối, nét chấm
 | Docker Compose, uv | Vận hành | Chạy dịch vụ, khóa phiên bản Python |
 | GitHub Actions | CI/CD | Kiểm tra mỗi lần push, sau đó deploy metadata lên OpenMetadata từ `main` |
 
+Bạn mới học data engineering? Kiến thức nền của từng khái niệm, lí do chọn công cụ và so sánh với công cụ tương đương nằm trong [hồ sơ quyết định kiến trúc](docs/adr/README.vi.md).
+
 ## Mô hình dữ liệu và báo cáo
 
 | Tầng | Mô hình | Trả lời câu hỏi |
@@ -48,7 +50,7 @@ Nét liền là dữ liệu, nét đứt là Airflow điều phối, nét chấm
 
 ![Tab Tổng quan của dashboard Superset](docs/screenshots/superset-overview.png)
 
-Hai tab còn lại: [Sản phẩm](docs/screenshots/superset-products.png) và [Khách hàng](docs/screenshots/superset-customers.png). Chi tiết ở [dbt/](dbt/README.md) và [bi/](bi/README.md).
+Hai tab còn lại: [Sản phẩm](docs/screenshots/superset-products.png) và [Khách hàng](docs/screenshots/superset-customers.png). Chi tiết ở [dbt/](dbt/README.vi.md) và [bi/](bi/README.vi.md).
 
 ## Chạy lần đầu
 
@@ -108,7 +110,7 @@ Chờ connector khởi động trước khi kiểm thử. Test tạo một đơn
 | `make adminer` | Bật giao diện quản lý hai nguồn |
 | `make stop` | Dừng riêng lab, giữ volume |
 
-DAG products_hourly đọc MySQL qua JDBC mỗi giờ, upsert sản phẩm vào Bronze. DAG dbt_build chạy sau mỗi lần nạp thành công. Bật cold storage trước khi trigger archive_orders trong Airflow. DAG này ghi thay thế bảng lake.shop.orders bằng các đơn trên 90 ngày và đọc lại để kiểm tra số dòng. Bản thử giữ dữ liệu nóng, chưa dọn snapshot cũ. Nếu registry không còn cung cấp image MinIO, khai báo MINIO_IMAGE và MC_IMAGE trong `.env` bằng image tương thích mà bạn có quyền sử dụng.
+DAG products_hourly đọc MySQL qua JDBC mỗi giờ, upsert sản phẩm vào Bronze. DAG dbt_build chạy sau mỗi lần nạp thành công. Bật cold storage trước khi trigger archive_orders trong Airflow. DAG này ghi thay thế bảng lake.shop.orders bằng các đơn trên 90 ngày và đọc lại để kiểm tra số dòng. Bản thử giữ dữ liệu nóng, chưa dọn snapshot cũ. Tính tới 31/12/2026, Docker Hub không còn cung cấp image MinIO mặc định, nên máy mới phải khai báo MINIO_IMAGE và MC_IMAGE trong `.env` bằng image tương thích mà bạn có quyền sử dụng. Xem [ADR 09](docs/adr/09-object-storage/README.vi.md).
 
 ## Kết nối
 
@@ -137,16 +139,16 @@ Mỗi thư mục có README riêng.
 
 | Đường dẫn | Trách nhiệm |
 |---|---|
-| [dwh/](dwh/README.md) | Kết nối, tạo giao dịch, Kafka consumer, nạp snapshot và đối chiếu |
-| [infra/](infra/README.md) | Script khởi tạo của từng dịch vụ, image Airflow và checksum JAR |
-| [flink/](flink/README.md) | SQL CDC và image có kiểm tra checksum connector |
-| [dags/](dags/README.md) | DAG Airflow và job Spark |
-| [dbt/](dbt/README.md) | Mô hình theo tầng, macro và kiểm thử SQL |
-| [bi/](bi/README.md) | Dashboard Superset và Power Query |
-| [openmetadata/](openmetadata/README.md) | Nạp metadata, dùng chung cho lab và CI |
-| [tests/](tests/README.md) | unit/ chạy độc lập, integration/ cần lab đang chạy |
-| [tools/](tools/README.md) | Tạo thông tin đăng nhập cho lab |
-| [docs/](docs/README.md) | Sơ đồ kiến trúc và ảnh giao diện |
+| [dwh/](dwh/README.vi.md) | Kết nối, tạo giao dịch, Kafka consumer, nạp snapshot và đối chiếu |
+| [infra/](infra/README.vi.md) | Script khởi tạo của từng dịch vụ, image Airflow và checksum JAR |
+| [flink/](flink/README.vi.md) | SQL CDC và image có kiểm tra checksum connector |
+| [dags/](dags/README.vi.md) | DAG Airflow và job Spark |
+| [dbt/](dbt/README.vi.md) | Mô hình theo tầng, macro và kiểm thử SQL |
+| [bi/](bi/README.vi.md) | Dashboard Superset và Power Query |
+| [openmetadata/](openmetadata/README.vi.md) | Nạp metadata, dùng chung cho lab và CI |
+| [tests/](tests/README.vi.md) | unit/ chạy độc lập, integration/ cần lab đang chạy |
+| [tools/](tools/README.vi.md) | Tạo thông tin đăng nhập cho lab |
+| [docs/](docs/README.vi.md) | Sơ đồ kiến trúc, hồ sơ quyết định (ADR) và ảnh giao diện |
 
 ```sh
 make setup
@@ -155,4 +157,4 @@ make ci
 make permissions
 ```
 
-CI kiểm tra Ruff, pytest, Docker Compose và dbt parse. Trên `main`, job thứ hai deploy mô tả và lineage của dbt lên OpenMetadata. Job được bỏ qua cho tới khi bạn đặt `OMD_HOST` và `OMD_TOKEN`, xem [openmetadata/](openmetadata/README.md). Kiểm thử phân quyền cần database đang chạy. Dùng `uv lock` khi thay dependency, review và commit cả pyproject.toml lẫn uv.lock.
+CI kiểm tra Ruff, pytest, Docker Compose và dbt parse. Trên `main`, job thứ hai deploy mô tả và lineage của dbt lên OpenMetadata. Job được bỏ qua cho tới khi bạn đặt `OMD_HOST` và `OMD_TOKEN`, xem [openmetadata/](openmetadata/README.vi.md). Kiểm thử phân quyền cần database đang chạy. Dùng `uv lock` khi thay dependency, review và commit cả pyproject.toml lẫn uv.lock.
