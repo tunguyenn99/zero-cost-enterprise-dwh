@@ -7,6 +7,9 @@ GRANTS = {
     "load": {"bronze.orders": "SELECT_PRIV,LOAD_PRIV"},
     "batch": {"bronze.products": "SELECT_PRIV,LOAD_PRIV", "bronze.orders": "SELECT_PRIV"},
     "bi": {"gold.*": "SELECT_PRIV"},
+    "monitor": {"bronze.orders": "SELECT_PRIV", "gold.daily_sales": "SELECT_PRIV"},
+    # OpenMetadata reads table structure. Doris shows only what an account may select.
+    "catalog": {"bronze.*": "SELECT_PRIV", "silver.*": "SELECT_PRIV", "gold.*": "SELECT_PRIV"},
     "dbt": {
         "bronze.*": "SELECT_PRIV",
         "silver.*": "SELECT_PRIV,CREATE_PRIV,DROP_PRIV,ALTER_PRIV",
