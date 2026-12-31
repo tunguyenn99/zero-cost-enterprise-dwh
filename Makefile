@@ -1,0 +1,94 @@
+-include .env
+export
+export LOCAL=1
+DC := docker compose
+PY := .venv/bin/python
+DBT := cd dbt && DBT_ENV_SECRET_DORIS="$$(cat ../.local/secrets/doris_dbt)" ../.venv/bin/dbt
+.PHONY: demo env setup secrets sources warehouse models check flink kafka batch cold bi dashboard stop cdc-test test ci lint format docs status stop-cdc adminer
+
+demo: setup
+	@test -z "$$($(DC) --profile '*' ps --status running -q flink sink airflow)" || (echo 'Stop CDC and Airflow before a snapshot'; exit 1)
+	$(MAKE) sources warehouse
+	$(PY) -m dwh.warehouse --snapshot
+	$(MAKE) models check
+
+env:
+	@test -f .env || cp .env.example .env
+
+secrets:
+	python3 tools/init_secrets.py
+
+setup: env secrets
+	uv sync --frozen
+
+sources: secrets
+	$(DC) up -d --build --wait pg mysql generator
+	@for i in $$(seq 1 60); do $(DC) logs generator | grep -q 'Sources ready' && exit 0; sleep 2; done; exit 1
+
+warehouse: setup
+	$(DC) up -d --wait doris
+	$(PY) -m dwh.warehouse
+
+models:
+	$(DBT) build --profiles-dir .
+
+docs:
+	$(DBT) docs generate --profiles-dir .
+
+check:
+	$(PY) -m dwh.verify
+
+flink:
+	@test -z "$$($(DC) --profile '*' ps --status running -q sink connect)" || (echo 'Run make stop-cdc first'; exit 1)
+	$(DC) up -d --build flink
+
+kafka:
+	@test -z "$$($(DC) --profile '*' ps --status running -q flink)" || (echo 'Run make stop-cdc first'; exit 1)
+	$(DC) up -d --build sink kafka-ui
+
+stop-cdc:
+	$(DC) --profile '*' stop flink sink connect kafka-ui kafka
+
+batch:
+	sh infra/airflow/jars.sh
+	$(DC) up -d --build airflow
+
+cold: secrets
+	$(DC) up -d --wait minio nessie
+	$(DC) run --rm bucket
+
+bi:
+	$(DC) up -d --wait superset
+
+dashboard:
+	$(DC) exec -T -e SUPERSET_PORT superset python < bi/dashboard.py
+
+adminer:
+	$(DC) up -d adminer
+
+stop:
+	$(DC) --profile '*' stop
+
+status:
+	$(DC) --profile '*' ps -a
+
+cdc-test:
+	$(PY) -m tests.integration.cdc_check
+
+format:
+	.venv/bin/ruff format .
+
+lint:
+	.venv/bin/ruff check .
+	.venv/bin/ruff format --check .
+
+test:
+	$(PY) -m pytest -q
+
+ci: lint test
+	$(DC) --profile '*' config -q
+	cd dbt && DBT_ENV_SECRET_DORIS=offline ../.venv/bin/dbt parse --profiles-dir .
+
+.PHONY: permissions
+permissions:
+	LAB_INTEGRATION=1 $(PY) -m pytest -q tests/integration/test_permissions.py

@@ -1,0 +1,394 @@
+name: enterprise-lab
+x-no-new-privileges: &no-new-privileges
+- no-new-privileges:true
+services:
+  pg:
+    security_opt: *no-new-privileges
+    networks: [orders, replication, flink_source]
+    image: postgres:16-alpine
+    command: postgres -c wal_level=logical -c max_slot_wal_keep_size=512MB
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_root
+      POSTGRES_DB: shop
+    ports:
+    - 127.0.0.1:${PG_PORT:-15432}:5432
+    volumes:
+    - pg:/var/lib/postgresql/data
+    - ./infra/postgres/init.sh:/docker-entrypoint-initdb.d/shop.sh:ro
+    healthcheck:
+      test:
+      - CMD
+      - pg_isready
+      - -U
+      - postgres
+      - -d
+      - shop
+      interval: 5s
+      retries: 30
+    secrets:
+    - pg_root
+    - pg_writer
+    - pg_cdc
+  mysql:
+    security_opt: *no-new-privileges
+    networks: [products]
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: erp
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/mysql_root
+      MYSQL_ROOT_HOST: localhost
+    ports:
+    - 127.0.0.1:${MYSQL_PORT:-13306}:3306
+    volumes:
+    - mysql:/var/lib/mysql
+    - ./infra/mysql/init.sh:/docker-entrypoint-initdb.d/erp.sh:ro
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - MYSQL_PWD="$$(cat /run/secrets/mysql_reader)" mysql -h127.0.0.1 -ushop_reader erp -e "SELECT 1 FROM products
+        LIMIT 1"
+      interval: 5s
+      retries: 40
+    secrets:
+    - mysql_root
+    - mysql_writer
+    - mysql_reader
+  generator:
+    security_opt: *no-new-privileges
+    networks: [orders, products]
+    build: .
+    depends_on:
+      pg:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+    secrets:
+    - pg_writer
+    - mysql_writer
+    read_only: true
+    cap_drop:
+    - ALL
+    tmpfs:
+    - /tmp
+  flink:
+    security_opt: *no-new-privileges
+    profiles:
+    - flink
+    build: flink
+    network_mode: service:doris
+    command:
+    - bash
+    - /opt/flink/start.sh
+    secrets:
+    - pg_cdc
+    - doris_load
+    tmpfs:
+    - /run/job:uid=999,mode=1777
+  doris-init:
+    security_opt: *no-new-privileges
+    image: &doris-image apache/doris:all-in-one-4.1.5
+    profiles: [warehouse, flink]
+    network_mode: none
+    healthcheck:
+      disable: true
+    entrypoint: ["/usr/bin/tini", "--", "bash", "/start.sh", "init"]
+    secrets: [doris_root, doris_admin]
+    volumes: &doris-storage
+      - ./infra/doris/start.sh:/start.sh:ro
+      - doris_fe:/opt/apache-doris/fe/doris-meta
+      - doris_be:/opt/apache-doris/be/storage
+  doris:
+    security_opt: *no-new-privileges
+    depends_on:
+      doris-init:
+        condition: service_completed_successfully
+    networks: [warehouse, flink_source, analytics]
+    image: *doris-image
+    profiles:
+    - warehouse
+    - flink
+    ports:
+    - 127.0.0.1:${DORIS_PORT:-19030}:9030
+    - 127.0.0.1:${DORIS_HTTP_PORT:-18030}:8030
+    secrets:
+    - doris_root
+    entrypoint: ["/usr/bin/tini", "--", "bash", "/start.sh"]
+    volumes: *doris-storage
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - test -f /opt/apache-doris/fe/doris-meta/.credentials && /opt/doris-ci/health_check.sh
+      interval: 5s
+      retries: 60
+      timeout: 5s
+  adminer:
+    security_opt: *no-new-privileges
+    networks: [orders, products]
+    profiles:
+    - ui
+    image: adminer:4
+    ports:
+    - 127.0.0.1:${ADMINER_PORT:-18081}:8080
+  kafka-ui:
+    security_opt: *no-new-privileges
+    networks: [broker, console]
+    profiles:
+    - kafka
+    image: provectuslabs/kafka-ui:v0.7.2
+    ports:
+    - 127.0.0.1:${KAFKA_UI_PORT:-18082}:8080
+    environment:
+      JAVA_OPTS: -Xmx256m
+      KAFKA_CLUSTERS_0_NAME: enterprise-lab
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_NAME: debezium
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_ADDRESS: http://connect:8083
+      KAFKA_CLUSTERS_0_READONLY: 'true'
+  kafka:
+    security_opt: *no-new-privileges
+    networks: [broker]
+    profiles:
+    - kafka
+    image: apache/kafka:3.9.0
+    volumes: ["kafka_data:/var/lib/kafka/data"]
+    environment:
+      KAFKA_HEAP_OPTS: -Xms128m -Xmx384m
+      KAFKA_NODE_ID: 1
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+  connect:
+    security_opt: *no-new-privileges
+    networks: [broker, replication]
+    profiles:
+    - kafka
+    image: quay.io/debezium/connect:3.0
+    depends_on:
+    - kafka
+    environment:
+      KAFKA_HEAP_OPTS: -Xms128m -Xmx384m
+      BOOTSTRAP_SERVERS: kafka:9092
+      GROUP_ID: 1
+      CONFIG_STORAGE_TOPIC: configs
+      OFFSET_STORAGE_TOPIC: offsets
+      STATUS_STORAGE_TOPIC: statuses
+      CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      STATUS_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_CONFIG_PROVIDERS: file
+      CONNECT_CONFIG_PROVIDERS_FILE_CLASS: org.apache.kafka.common.config.provider.DirectoryConfigProvider
+      CONNECT_CONFIG_PROVIDERS_FILE_PARAM_ALLOWED_PATHS: /run/secrets
+    secrets:
+    - pg_cdc
+  sink:
+    security_opt: *no-new-privileges
+    networks: [broker, warehouse]
+    profiles:
+    - kafka
+    build: .
+    command:
+    - python
+    - -m
+    - dwh.consumer
+    depends_on:
+    - connect
+    secrets:
+    - doris_load
+    read_only: true
+    cap_drop:
+    - ALL
+    tmpfs:
+    - /tmp
+  airflow:
+    security_opt: *no-new-privileges
+    networks: [products, warehouse, lake]
+    profiles:
+    - batch
+    build: infra/airflow
+    command:
+    - bash
+    - -ec
+    - |
+      rm -f /opt/airflow/airflow-webserver.pid
+      export AIRFLOW__CORE__FERNET_KEY="$$(cat /run/secrets/airflow_fernet)"
+      export AIRFLOW__WEBSERVER__SECRET_KEY="$$(cat /run/secrets/airflow_web)"
+      exec airflow standalone
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'false'
+      AWS_REGION: us-east-1
+      AIRFLOW__WEBSERVER__WORKERS: 1
+      AIRFLOW__CORE__PARALLELISM: 1
+    volumes:
+    - ./.jars:/jars:ro
+    - ./dags:/opt/airflow/dags:ro
+    - airflow_home:/opt/airflow
+    ports:
+    - 127.0.0.1:${AIRFLOW_PORT:-18080}:8080
+    secrets:
+    - mysql_reader
+    - doris_batch
+    - minio_writer
+    - airflow_fernet
+    - airflow_web
+  minio:
+    security_opt: *no-new-privileges
+    networks: [lake]
+    profiles:
+    - cold
+    image: ${MINIO_IMAGE:-minio/minio:RELEASE.2025-09-07T16-13-09Z}
+    command: server /data --console-address :9001
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    environment:
+      MINIO_ROOT_USER: storageadmin
+      MINIO_ROOT_PASSWORD_FILE: /run/secrets/minio_root
+    ports:
+    - 127.0.0.1:${MINIO_CONSOLE_PORT:-19001}:9001
+    volumes:
+    - objects:/data
+    secrets:
+    - minio_root
+  bucket:
+    security_opt: *no-new-privileges
+    networks: [lake]
+    profiles:
+    - cold
+    image: ${MC_IMAGE:-minio/mc:RELEASE.2025-08-13T08-35-41Z}
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint:
+    - /bin/sh
+    - /setup.sh
+    secrets:
+    - minio_root
+    - minio_writer
+    volumes:
+    - ./infra/minio/setup.sh:/setup.sh:ro
+  catalog-init:
+    security_opt: *no-new-privileges
+    network_mode: none
+    profiles:
+    - cold
+    image: ghcr.io/projectnessie/nessie:0.102.2
+    user: root
+    entrypoint:
+    - chown
+    - nessie
+    - /tmp/catalog
+    volumes:
+    - catalog:/tmp/catalog
+  nessie:
+    security_opt: *no-new-privileges
+    networks: [lake]
+    depends_on:
+      catalog-init:
+        condition: service_completed_successfully
+    profiles:
+    - cold
+    image: ghcr.io/projectnessie/nessie:0.102.2
+    environment:
+      NESSIE_VERSION_STORE_TYPE: ROCKSDB
+      NESSIE_VERSION_STORE_PERSIST_ROCKS_DATABASE_PATH: /tmp/catalog/db
+    # Nessie has no authentication here. Keep it on loopback.
+    ports:
+    - 127.0.0.1:${NESSIE_PORT:-19120}:19120
+    cap_drop:
+    - ALL
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:19120/api/v2/config"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    volumes:
+    - catalog:/tmp/catalog
+  superset:
+    security_opt: *no-new-privileges
+    networks: [analytics]
+    profiles:
+    - bi
+    image: apache/superset:4.1.2-dev
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8088/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    ports:
+    - 127.0.0.1:${SUPERSET_PORT:-18088}:8088
+    entrypoint:
+    - /bin/bash
+    - /start.sh
+    secrets:
+    - superset_admin
+    - superset_key
+    - doris_bi
+    volumes:
+    - ./infra/superset/start.sh:/start.sh:ro
+    - superset_home:/app/superset_home
+networks:
+  orders: {}
+  products: {}
+  replication: {internal: true}
+  flink_source: {internal: true}
+  warehouse: {}
+  analytics: {}
+  broker: {internal: true}
+  console: {}
+  lake: {}
+volumes:
+  kafka_data: null
+  pg: null
+  mysql: null
+  objects: null
+  catalog: null
+  doris_fe: null
+  doris_be: null
+  airflow_home: null
+  superset_home: null
+secrets:
+  doris_admin:
+    file: ./.local/secrets/doris_admin
+  doris_batch:
+    file: ./.local/secrets/doris_batch
+  doris_bi:
+    file: ./.local/secrets/doris_bi
+  doris_dbt:
+    file: ./.local/secrets/doris_dbt
+  doris_load:
+    file: ./.local/secrets/doris_load
+  doris_root:
+    file: ./.local/secrets/doris_root
+  minio_root:
+    file: ./.local/secrets/minio_root
+  minio_writer:
+    file: ./.local/secrets/minio_writer
+  mysql_reader:
+    file: ./.local/secrets/mysql_reader
+  mysql_root:
+    file: ./.local/secrets/mysql_root
+  mysql_writer:
+    file: ./.local/secrets/mysql_writer
+  pg_cdc:
+    file: ./.local/secrets/pg_cdc
+  pg_root:
+    file: ./.local/secrets/pg_root
+  pg_writer:
+    file: ./.local/secrets/pg_writer
+  superset_admin:
+    file: ./.local/secrets/superset_admin
+  superset_key:
+    file: ./.local/secrets/superset_key
+  airflow_fernet:
+    file: ./.local/secrets/airflow_fernet
+  airflow_web:
+    file: ./.local/secrets/airflow_web
