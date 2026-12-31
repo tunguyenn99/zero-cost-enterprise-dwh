@@ -22,3 +22,8 @@ sources:
         columns:
           - name: product_id
             data_tests: [not_null, unique]
+      - name: customers
+        description: "Mã khách và thành phố từ PostgreSQL. Họ tên không được đưa vào kho."
+        columns:
+          - name: customer_id
+            data_tests: [not_null, unique]

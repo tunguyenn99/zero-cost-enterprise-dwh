@@ -1,4 +1,24 @@
 version: 2
 models:
+  - name: customers
+    description: "Khách hàng với tên thành phố đã chuẩn hóa."
+    columns:
+      - name: customer_id
+        data_tests: [not_null, unique]
+      - name: city
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Hà Nội', 'Hồ Chí Minh', 'Đà Nẵng', 'Hải Phòng', 'Cần Thơ', 'Huế']
+  - name: products
+    description: "Sản phẩm kèm khoảng giá."
+    columns:
+      - name: product_id
+        data_tests: [not_null, unique]
   - name: order_details
-    description: "Đơn hàng được chuẩn hóa trạng thái, ghép với sản phẩm và ngành hàng."
+    description: "Mỗi dòng một đơn hàng, trạng thái đã chuẩn hóa, ghép sản phẩm và thành phố của khách."
+    columns:
+      - name: order_id
+        data_tests: [not_null, unique]
+      - name: city
+        data_tests: [not_null]
